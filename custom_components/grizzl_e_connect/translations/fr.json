@@ -1,0 +1,68 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Compte Grizzl-E Connect",
+        "description": "Connecte-toi avec le compte utilisé dans l'application Grizzl-E Connect.",
+        "data": {
+          "email": "Courriel",
+          "password": "Mot de passe"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Se reconnecter",
+        "description": "Le mot de passe de {email} a été refusé. Entre le mot de passe actuel.",
+        "data": {
+          "password": "Mot de passe"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Courriel ou mot de passe invalide.",
+      "cannot_connect": "Impossible de joindre les serveurs Grizzl-E Connect.",
+      "unknown": "Erreur inattendue, voir les journaux."
+    },
+    "abort": {
+      "already_configured": "Ce compte est déjà configuré.",
+      "reauth_successful": "Reconnexion réussie."
+    }
+  },
+  "entity": {
+    "select": {
+      "mode": {
+        "name": "Mode",
+        "state": {
+          "active": "Recharge",
+          "inactive": "Arrêt"
+        }
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Statut",
+        "state": {
+          "available": "Disponible",
+          "preparing": "Véhicule branché",
+          "charging": "En recharge",
+          "suspended_evse": "En pause (borne)",
+          "suspended_ev": "En pause (véhicule)",
+          "finishing": "Terminé",
+          "reserved": "Réservée",
+          "unavailable": "Indisponible",
+          "faulted": "En défaut"
+        }
+      },
+      "error_code": {
+        "name": "Code d'erreur"
+      }
+    },
+    "binary_sensor": {
+      "charging": {
+        "name": "En recharge"
+      },
+      "car_connected": {
+        "name": "Véhicule branché"
+      }
+    }
+  }
+}
