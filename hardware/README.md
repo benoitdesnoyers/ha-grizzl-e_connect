@@ -45,43 +45,126 @@ dimensions des microrupteurs et de l'anneau de DEL.
 | 3 | Microrupteurs KW11 (20 × 10 × 6,4 mm) à levier | En parallèle |
 | 3 | Ressorts de compression, Ø ext. 6 mm, longueur libre ≈ 15 mm, légers (fil 0,4–0,5 mm) | Assortiment de petits ressorts. Autres tailles : ajuster `ressort_d_ext` / `ressort_l_libre` |
 | 1 | Bobine de TPU 95A naturel ou transparent | Pour la membrane (≈ 25 g). Variante : feuille de silicone translucide 0,5–1 mm découpée avec `gabarit-silicone.svg` |
-| 1 | Traversée USB-C étanche (IP67) **ou** presse-étoupe M20 | Entrée du câble USB-C. **À choisir** : le trou du boîtier (`d_presse_etoupe`, M12 pour l'instant) sera ajusté à la pièce |
+| 1 | Presse-étoupe M12 (câbles de 3 à 6,5 mm) | Entrée du câble des piles (trou déjà prévu dans le boîtier) |
 | 9 | Inserts filetés M3 à chaud | 6 pour la collerette, 3 pour les poteaux |
 | 6 | Vis M3 × 10 à tête cylindrique | Collerette |
 | 3 | Vis M3 × 6 | Plateau |
 | 6 | Vis M2 × 8 + écrous | Microrupteurs |
 | 1 | Résistance 330 Ω | Ligne de données des DEL |
-| 1 | Condensateur 1000 µF 10 V | Sur le 5 V, près de l'anneau |
-| 1 | Chargeur USB 5 V, 2 A ou plus | Branché sur une prise, à l'abri |
-| 1 | Câble USB-C assez long jusqu'au bouton | Connecteur coudé conseillé du côté de l'ESP32 |
+| 1 | Condensateur 1000 µF 10 V | Du côté des piles, **avant** le transistor (voir Branchement) |
+| 3 | Piles AA **au lithium** (Energizer Ultimate Lithium L91) | Prévues pour −40 °C. Pas d'alcalines (perdent beaucoup au froid et coulent), pas de NiMH (tension trop basse) |
+| 1 | Boîtier pour 3 piles AA, avec couvercle et interrupteur | À l'extérieur du bouton, voir « Où mettre les piles » |
+| 1 | Petite boîte de jonction étanche (IP65), si le boîtier de piles ne l'est pas | Pour le boîtier de piles |
+| 1 | Câble à 2 conducteurs, Ø 3 à 6,5 mm | Des piles au bouton, par le presse-étoupe |
+| 1 | Diode Schottky 1N5817 | Protège les piles quand l'USB est branché |
+| 1 | MOSFET canal P « logic level » NDP6020P (TO-220) | Coupe l'anneau pendant le sommeil. Équivalents CMS : AO3401A ou SI2301 sur un adaptateur SOT-23 |
+| 1 | MOSFET canal N 2N7000 (TO-92) | Commande le NDP6020P |
+| 2 | Résistances 100 kΩ | Grille du NDP6020P, grille du 2N7000 |
+| 1 | Résistance 1 MΩ et 1 résistance 470 kΩ | Diviseur pour mesurer les piles |
+| 1 | Condensateur céramique 100 nF | Sur la mesure des piles |
+| 1 | Résistance 10 kΩ | Rappel au 3,3 V du bouton (fiabilise le réveil) |
+| 1 | Petit morceau de plaque à trous (≈ 30 × 40 mm) | Pour le transistor et les résistances |
 | 2 | Vis murales 4 mm (#8) | Trous fraisés dans le fond, entraxe 100 mm (vertical) |
 | 1 | Sachet de gel de silice | Contre la condensation |
 
 ## Branchement
 
-L'ESP32 est alimenté par sa prise **USB-C**. L'anneau prend son 5 V sur la
-broche **5V** du Super Mini, qui est reliée directement au 5 V de l'USB.
+Le bouton fonctionne sur **3 piles AA au lithium**. L'ESP32 dort en sommeil
+profond ; un transistor coupe l'anneau pendant le sommeil, car ses 24 DEL
+consomment encore environ 15 mA même éteintes.
 
 ```
-Chargeur USB 5 V ══ câble USB-C ══> prise USB-C de l'ESP32-C3 Super Mini
+Piles (+) ── interrupteur ── 1N5817 ──┬── broche 5V du Super Mini
+          (anode côté piles, bague    ├── (+) condensateur 1000 µF
+           côté ESP32)                ├── S (source) du NDP6020P
+                                      ├── 100 kΩ ── G (grille) du NDP6020P
+                                      └── 1 MΩ ──┬── GPIO0
+                                                 ├── 470 kΩ ── GND
+                                                 └── 100 nF ── GND
 
-Broche 5V  (ESP32) ──┬── 5V de l'anneau WS2812
-                     └── (+) condensateur 1000 µF
-Broche GND (ESP32) ──┬── GND de l'anneau
-                     ├── (−) condensateur
-                     └── COM des 3 microrupteurs
+D (drain) du NDP6020P ── 5V de l'anneau WS2812
+G (grille) du NDP6020P ── D (drain) du 2N7000
+S (source) du 2N7000 ── GND
+GPIO1 ──┬── G (grille) du 2N7000
+        └── 100 kΩ ── GND
+
 GPIO4 ── 330 Ω ── DIN de l'anneau
-GPIO3 ── NO des 3 microrupteurs (en parallèle)
+GPIO3 ──┬── NO des 3 microrupteurs (en parallèle)
+        └── 10 kΩ ── broche 3V3
+
+Piles (−) ── GND commun : GND de l'ESP32, GND de l'anneau, (−) du
+             condensateur, COM des microrupteurs
 ```
 
-- N'utilise pas GPIO2, 8 et 9 : ce sont des broches de démarrage.
-- Les WS2812 acceptent presque toujours un signal de 3,3 V. Si l'anneau
-  scintille, ajoute un convertisseur de niveau (74AHCT125).
-- Tout le courant de l'anneau passe par la carte : garde la « Luminosité
-  max » à 60 % ou moins (environ 0,3 à 0,5 A en vert ou en bleu, moins de
-  1 A pour le bref flash blanc).
-- Le premier flash se fait par le même câble USB-C, sur un ordinateur ; les
-  mises à jour suivantes se font par Wi-Fi.
+- **Brochage** (vérifie la fiche technique de tes pièces) : NDP6020P vu de
+  face, pattes vers le bas : G, D, S. 2N7000, face plate vers toi : S, G, D.
+- Fonctionnement : GPIO1 à 1 → le 2N7000 conduit → la grille du NDP6020P est
+  tirée à GND → l'anneau est alimenté. En sommeil, GPIO1 flotte, la
+  résistance de 100 kΩ garde le 2N7000 bloqué et l'anneau est coupé.
+- Le transistor coupe le **+** de l'anneau et non son GND : un anneau dont
+  le GND est coupé peut s'alimenter par sa ligne de données.
+- Le condensateur de 1000 µF va **du côté des piles**, avant le transistor.
+  Placé après, il se chargerait d'un coup à chaque allumage de l'anneau et
+  ferait chuter la tension assez pour redémarrer l'ESP32.
+- La diode 1N5817 empêche l'USB de pousser du courant dans les piles. On
+  peut donc brancher l'USB pour flasher sans retirer les piles.
+- Piles neuves : environ 5,2 V après la diode, sous la limite de 5,3 V des
+  WS2812. Le Super Mini fonctionne jusqu'à environ 3,5 V.
+- N'utilise pas GPIO2, 8 et 9 : ce sont des broches de démarrage. Seules
+  GPIO0 à GPIO5 peuvent réveiller l'ESP32-C3 : le bouton doit rester sur l'une d'elles.
+
+### Retirer la DEL d'alimentation du Super Mini
+
+Le Super Mini a une petite DEL rouge allumée dès qu'il est sous tension.
+Aucun réglage logiciel ne l'éteint, et elle consomme à elle seule environ
+1 à 3 mA : 20 à 50 fois plus que tout le reste en sommeil. Avec elle, les
+piles dureraient de 1 à 4 mois au lieu d'années.
+
+1. Branche la carte par USB pour la repérer : c'est la DEL **rouge** qui
+   reste allumée en permanence. La bleue est reliée à GPIO8 ; laisse-la.
+2. Débranche la carte.
+3. Retire la DEL rouge, au choix :
+   - **au fer à souder** : dépose une goutte de soudure qui couvre les deux
+     extrémités de la DEL ; les deux soudures fondent en même temps et la DEL
+     glisse avec la panne ;
+   - **sans fer** : fais-la sauter avec la pointe d'un couteau de précision
+     (de type X-Acto) ou casse-la avec une pince fine, en poussant
+     **vers l'extérieur de la carte**, loin du régulateur et des autres composants.
+   - Variante : retire plutôt la petite résistance en série avec la DEL ;
+     l'effet est le même.
+4. Rebranche l'USB : la DEL rouge reste éteinte, et l'ESP32 démarre
+   normalement (la bleue clignote parfois au démarrage).
+
+### Où mettre les piles
+
+**Recommandé : dans un boîtier séparé**, sous le bouton et à l'abri, relié
+par un câble à 2 conducteurs qui entre par le presse-étoupe M12 déjà prévu
+dans le boîtier. On change les piles sans ouvrir le bouton ni toucher au
+joint, et **aucune pièce imprimée ne change**.
+
+Variante : dans le bouton, avec **3 piles AAA au lithium** (Energizer L92).
+Le boîtier de piles doit faire au plus 13 mm de haut pour passer sous le
+plateau (14 mm d'espace), et on le colle au fond avec du ruban double face.
+Les AAA ont environ 40 % de la capacité des AA, et il faut ouvrir le bouton
+pour les changer.
+
+Les piles AA ne passent pas sous le plateau : avec leur boîtier, elles font
+environ 16 mm de haut.
+
+### Autonomie sur piles
+
+| Situation | Consommation estimée |
+| --- | --- |
+| Sommeil profond (ESP32, régulateur du Super Mini, diviseur, condensateur) | 0,05 à 0,4 mA, soit 1 à 10 mAh par jour |
+| Battement aux 12 h (environ 10 s connecté) | environ 0,5 mAh par jour |
+| Un appui (connexion + 30 s d'anneau) | environ 2 à 3 mAh |
+
+Avec environ 3000 mAh pour 3 AA au lithium, et quelques appuis par mois :
+**environ 1 à 3 ans**. L'écart vient surtout du régulateur du Super Mini,
+qui varie selon les lots. Pour connaître le vrai chiffre, mesure le courant
+en sommeil avec un multimètre en série avec les piles (calibre µA ou mA).
+Home Assistant avertit quand la tension passe sous 3,9 V, ou quand le
+bouton ne donne plus de nouvelles depuis 25 h.
 
 ## Montage
 
@@ -96,21 +179,26 @@ GPIO3 ── NO des 3 microrupteurs (en parallèle)
    enfonce la règle d'environ 1,5 mm, avant la butée à 2,5 mm. Le capuchon de
    Ø140 pèse environ 60 g : choisis des ressorts un peu plus fermes si le
    retour est mou.
-4. Câble l'ESP32 dans son berceau au fond (prise USB-C vers l'ouverture du
-   berceau), fais entrer le câble USB-C par la traversée ou le presse-étoupe,
+4. Retire la DEL d'alimentation du Super Mini (voir plus haut), flashe-le
+   une première fois par USB, puis câble-le dans son berceau au fond. Soude
+   le transistor, la diode et les résistances sur la plaque à trous et
+   colle-la au fond. Fais entrer le câble des piles par le presse-étoupe,
    branche-le, puis ajoute le gel de silice.
 5. Pose la membrane sur le rebord (pli vers le haut, trous alignés), le
    capuchon au centre, puis la collerette. Serre les 6 vis en étoile, sans écraser.
-6. Fixe le boîtier au mur, entrée du câble vers le bas.
+6. Fixe le boîtier au mur, entrée du câble vers le bas, et le boîtier de
+   piles en dessous, à l'abri.
 
 ## Couleurs (configuration ESPHome `esphome/bouton-borne.yaml`)
 
-Au repos, l'anneau est éteint. Un appui l'allume pendant 30 s (le compteur
-repart à chaque changement d'état de la borne).
+Au repos, l'ESP32 dort et l'anneau est éteint. Un appui le réveille pendant
+30 s (le compteur repart à chaque changement d'état de la borne).
 
 | Couleur | État |
 | --- | --- |
+| Point vert qui tourne | Connexion à Home Assistant, juste après l'appui (quelques secondes) |
 | Orange, clignotement lent | Problème : Home Assistant injoignable, borne indisponible ou en défaut, ou la borne n'a pas accepté la recharge |
 | Vert, clignotement rapide | Recharge demandée, en attente qu'elle démarre |
 | Vert qui respire | En recharge |
 | Vert fixe | Recharge acceptée, mais le véhicule ne tire pas de courant (batterie pleine, etc.) |
+| Bleu faible | Mode maintenance (mise à jour), le bouton ne dort pas |
