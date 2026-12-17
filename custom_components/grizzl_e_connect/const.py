@@ -1,13 +1,14 @@
 """Constants for the Grizzl-E Connect integration."""
 
-from datetime import timedelta
 from typing import Final
 
 from .api import MODE_ACTIVE, MODE_INACTIVE, MODE_SCHEDULE
 
 DOMAIN: Final = "grizzl_e_connect"
 
-UPDATE_INTERVAL: Final = timedelta(seconds=30)
+DEFAULT_SCAN_INTERVAL: Final = 30  # seconds
+MIN_SCAN_INTERVAL: Final = 15
+MAX_SCAN_INTERVAL: Final = 300
 
 CONF_TOKEN: Final = "token"
 CONF_REFRESH_TOKEN: Final = "refresh_token"

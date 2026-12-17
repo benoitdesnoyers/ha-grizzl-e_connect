@@ -8,7 +8,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
 from .const import DOMAIN
-from .coordinator import GrizzlEConfigEntry, GrizzlECoordinator, create_client
+from .coordinator import GrizzlEConfigEntry, GrizzlECoordinator, create_client, scan_interval
 from .services import async_setup_services
 
 PLATFORMS: list[Platform] = [
@@ -36,7 +36,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: GrizzlEConfigEntry) -> b
     entry.runtime_data = coordinator
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # Also called when tokens are saved: only update the interval, no reload
+    entry.async_on_unload(entry.add_update_listener(_async_entry_updated))
     return True
+
+
+async def _async_entry_updated(hass: HomeAssistant, entry: GrizzlEConfigEntry) -> None:
+    entry.runtime_data.update_interval = scan_interval(entry)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: GrizzlEConfigEntry) -> bool:

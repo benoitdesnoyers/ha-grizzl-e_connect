@@ -50,7 +50,11 @@ STATION_RAW = {
         }
     ],
     "model": {"displayName": "Grizzl-E Classic Connect", "minCurrent": 7, "maxCurrent": 40},
-    "bootNotification": {"firmwareVersion": "USGCW070L-03.15.6"},
+    "bootNotification": {
+        "firmwareVersion": "USGCW070L-03.15.6",
+        "chargePointModel": "GRC 40A CLUB 2025",
+    },
+    "vendorData": {"modelCode": " GRS-077-W-14-25J40-A-GB"},
     "smartCharging": {"currentLimit": 32},
     "dipSwitchCurrentLimit": 40,
     "pricesByZone": [

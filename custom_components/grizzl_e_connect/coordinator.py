@@ -3,18 +3,19 @@
 from __future__ import annotations
 
 from collections.abc import Awaitable
+from datetime import timedelta
 import logging
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
+from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, CONF_SCAN_INTERVAL
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import GrizzlEAuthError, GrizzlEClient, GrizzlEError, GrizzlEStation
-from .const import CONF_REFRESH_TOKEN, CONF_TOKEN, DOMAIN, UPDATE_INTERVAL
+from .const import CONF_REFRESH_TOKEN, CONF_TOKEN, DEFAULT_SCAN_INTERVAL, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -41,6 +42,11 @@ def create_client(hass: HomeAssistant, entry: ConfigEntry) -> GrizzlEClient:
     )
 
 
+def scan_interval(entry: ConfigEntry) -> timedelta:
+    """Polling interval chosen in the integration's options."""
+    return timedelta(seconds=entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL))
+
+
 class GrizzlECoordinator(DataUpdateCoordinator[dict[str, GrizzlEStation]]):
     """Polls every station of the account."""
 
@@ -54,7 +60,7 @@ class GrizzlECoordinator(DataUpdateCoordinator[dict[str, GrizzlEStation]]):
             _LOGGER,
             config_entry=entry,
             name=DOMAIN,
-            update_interval=UPDATE_INTERVAL,
+            update_interval=scan_interval(entry),
         )
         self.client = client
 
@@ -62,9 +68,15 @@ class GrizzlECoordinator(DataUpdateCoordinator[dict[str, GrizzlEStation]]):
         try:
             stations = await self.client.get_stations()
         except GrizzlEAuthError as err:
-            raise ConfigEntryAuthFailed(str(err)) from err
+            raise ConfigEntryAuthFailed(
+                translation_domain=DOMAIN, translation_key="auth_failed"
+            ) from err
         except GrizzlEError as err:
-            raise UpdateFailed(str(err)) from err
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="update_failed",
+                translation_placeholders={"error": str(err)},
+            ) from err
         for station in stations:
             _LOGGER.debug(
                 "Station %s: mode=%s status=%s connectors=%s",
@@ -91,8 +103,12 @@ class GrizzlECoordinator(DataUpdateCoordinator[dict[str, GrizzlEStation]]):
         except GrizzlEAuthError as err:
             self.config_entry.async_start_reauth(self.hass)
             raise HomeAssistantError(
-                f"Grizzl-E Connect refused the credentials: {err}"
+                translation_domain=DOMAIN, translation_key="auth_failed"
             ) from err
         except GrizzlEError as err:
-            raise HomeAssistantError(f"Grizzl-E Connect command failed: {err}") from err
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="command_failed",
+                translation_placeholders={"error": str(err)},
+            ) from err
         await self.async_request_refresh()

@@ -96,7 +96,6 @@ class GrizzlEScheduleSwitch(GrizzlEEntity, SwitchEntity):
     """Turns a schedule or rate zone on or off as a charging window."""
 
     _attr_entity_category = EntityCategory.CONFIG
-    _attr_icon = "mdi:calendar-clock"
 
     def __init__(
         self, coordinator: GrizzlECoordinator, station_id: str, zone_id: str
@@ -176,7 +175,7 @@ class GrizzlEScheduleSwitch(GrizzlEEntity, SwitchEntity):
     async def _set(self, enabled: bool) -> None:
         if self._ignored:
             raise ServiceValidationError(
-                "This schedule is ignored while the Club overnight offer is active"
+                translation_domain=DOMAIN, translation_key="schedule_ignored"
             )
         await self.coordinator.async_command(
             self.coordinator.client.enable_schedule(self.station_id, self.zone_id, enabled)

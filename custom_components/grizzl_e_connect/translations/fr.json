@@ -15,6 +15,14 @@
         "data": {
           "password": "Mot de passe"
         }
+      },
+      "reconfigure": {
+        "title": "Changer de compte Grizzl-E Connect",
+        "description": "Modifie le compte utilisé par Home Assistant. Les comptes créés avec Google ou Apple ne peuvent pas être utilisés.",
+        "data": {
+          "email": "Courriel",
+          "password": "Mot de passe"
+        }
       }
     },
     "error": {
@@ -26,7 +34,8 @@
     },
     "abort": {
       "already_configured": "Ce compte est déjà configuré.",
-      "reauth_successful": "Reconnexion réussie."
+      "reauth_successful": "Reconnexion réussie.",
+      "reconfigure_successful": "Le compte a été mis à jour."
     }
   },
   "entity": {
@@ -270,6 +279,54 @@
         "friday": "Vendredi",
         "saturday": "Samedi"
       }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options de Grizzl-E Connect",
+        "data": {
+          "scan_interval": "Fréquence de mise à jour"
+        },
+        "data_description": {
+          "scan_interval": "Intervalle de lecture du nuage Grizzl-E, en secondes."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "auth_failed": {
+      "message": "Grizzl-E Connect a refusé les identifiants. Reconnecte-toi depuis la page de l'intégration."
+    },
+    "command_failed": {
+      "message": "La borne n'a pas accepté la commande : {error}"
+    },
+    "update_failed": {
+      "message": "Impossible de lire l'état de la borne : {error}"
+    },
+    "schedule_ignored": {
+      "message": "Cet horaire est ignoré tant que l'offre de nuit du Club est active."
+    },
+    "unknown_device": {
+      "message": "Appareil inconnu."
+    },
+    "not_loaded": {
+      "message": "Cet appareil n'est pas une borne Grizzl-E Connect chargée."
+    },
+    "schedule_not_found": {
+      "message": "Aucun horaire avec l'ID {id} sur cette borne."
+    },
+    "rate_zone_not_found": {
+      "message": "Aucune zone tarifaire avec l'ID {id} sur cette borne."
+    },
+    "name_required": {
+      "message": "Un nom est requis."
+    },
+    "time_required": {
+      "message": "L'heure « {field} » est requise, sauf si « toute la journée » est coché."
+    },
+    "price_required": {
+      "message": "Un prix est requis."
     }
   }
 }

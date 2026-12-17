@@ -1,0 +1,108 @@
+{
+  "entity": {
+    "select": {
+      "mode": {
+        "default": "mdi:ev-station",
+        "state": {
+          "active": "mdi:lightning-bolt",
+          "schedule": "mdi:calendar-clock",
+          "inactive": "mdi:power-plug-off"
+        }
+      }
+    },
+    "sensor": {
+      "status": {
+        "default": "mdi:ev-station",
+        "state": {
+          "available": "mdi:ev-station",
+          "preparing": "mdi:car-electric",
+          "charging": "mdi:battery-charging",
+          "suspended_evse": "mdi:pause-circle-outline",
+          "suspended_ev": "mdi:car-clock",
+          "finishing": "mdi:check-circle-outline",
+          "reserved": "mdi:lock-clock",
+          "unavailable": "mdi:power-plug-off",
+          "faulted": "mdi:alert-circle"
+        }
+      },
+      "station_status": {
+        "default": "mdi:ev-station",
+        "state": {
+          "unavailable": "mdi:power-plug-off",
+          "faulted": "mdi:alert-circle"
+        }
+      },
+      "error_code": {
+        "default": "mdi:alert-circle-outline",
+        "state": {
+          "NoError": "mdi:check-circle-outline"
+        }
+      },
+      "station_error_code": {
+        "default": "mdi:alert-circle-outline",
+        "state": {
+          "NoError": "mdi:check-circle-outline"
+        }
+      },
+      "next_schedule": {
+        "default": "mdi:calendar-clock"
+      },
+      "session_time": {
+        "default": "mdi:timer-outline"
+      },
+      "session_cost": {
+        "default": "mdi:cash"
+      },
+      "session_start": {
+        "default": "mdi:clock-start"
+      },
+      "session_energy": {
+        "default": "mdi:lightning-bolt-circle"
+      }
+    },
+    "binary_sensor": {
+      "active_by_schedule": {
+        "default": "mdi:calendar-blank",
+        "state": {
+          "on": "mdi:calendar-check"
+        }
+      }
+    },
+    "number": {
+      "current_limit": {
+        "default": "mdi:current-ac"
+      }
+    },
+    "switch": {
+      "schedule": {
+        "default": "mdi:calendar-remove",
+        "state": {
+          "on": "mdi:calendar-check"
+        }
+      },
+      "rate_zone": {
+        "default": "mdi:cash-clock"
+      },
+      "overnight_offer": {
+        "default": "mdi:weather-night"
+      }
+    }
+  },
+  "services": {
+    "set_schedule": {
+      "service": "mdi:calendar-edit"
+    },
+    "delete_schedule": {
+      "service": "mdi:calendar-remove"
+    },
+    "set_rate_zone": {
+      "service": "mdi:cash-edit"
+    },
+    "delete_rate_zone": {
+      "service": "mdi:cash-remove"
+    },
+    "set_base_rate": {
+      "service": "mdi:cash"
+    }
+  }
+}

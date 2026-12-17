@@ -79,7 +79,9 @@ def _target(hass: HomeAssistant, device_id: str) -> tuple[GrizzlECoordinator, st
     """Coordinator and station id of a Grizzl-E device."""
     device = dr.async_get(hass).async_get(device_id)
     if device is None:
-        raise ServiceValidationError(f"Unknown device {device_id}")
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="unknown_device"
+        )
     station_id = next((i[1] for i in device.identifiers if i[0] == DOMAIN), None)
     for entry_id in device.config_entries:
         entry = hass.config_entries.async_get_entry(entry_id)
@@ -90,7 +92,7 @@ def _target(hass: HomeAssistant, device_id: str) -> tuple[GrizzlECoordinator, st
             and station_id in entry.runtime_data.data
         ):
             return entry.runtime_data, station_id
-    raise ServiceValidationError("This device is not a loaded Grizzl-E Connect charger")
+    raise ServiceValidationError(translation_domain=DOMAIN, translation_key="not_loaded")
 
 
 def _find_zone(
@@ -98,8 +100,11 @@ def _find_zone(
 ) -> dict[str, Any]:
     zone = coordinator.data[station_id].zone(zone_id)
     if zone is None or bool(zone.get("isSchedule")) != schedule:
-        kind = "schedule" if schedule else "rate zone"
-        raise ServiceValidationError(f"No {kind} with id {zone_id} on this charger")
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="schedule_not_found" if schedule else "rate_zone_not_found",
+            translation_placeholders={"id": zone_id},
+        )
     return zone
 
 
@@ -108,7 +113,7 @@ def _window(call: ServiceCall, existing: dict[str, Any] | None) -> dict[str, Any
     existing = existing or {}
     name = call.data.get(ATTR_NAME, existing.get("name"))
     if not name:
-        raise ServiceValidationError("A name is required")
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="name_required")
     all_day = call.data.get(ATTR_ALL_DAY, bool(existing.get("allDay")))
     times: dict[str, tuple[int, int]] = {}
     for attr, hours_key, minutes_key in (
@@ -122,7 +127,11 @@ def _window(call: ServiceCall, existing: dict[str, Any] | None) -> dict[str, Any
         elif all_day:
             times[attr] = (0, 0)
         else:
-            raise ServiceValidationError(f"'{attr}' is required unless all_day is set")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="time_required",
+                translation_placeholders={"field": attr},
+            )
     if ATTR_DAYS in call.data:
         days = sorted({WEEKDAYS.index(day) for day in call.data[ATTR_DAYS]})
     elif existing:
@@ -183,7 +192,9 @@ def async_setup_services(hass: HomeAssistant) -> None:
         )
         price = call.data.get(ATTR_PRICE, existing.get("priceKW") if existing else None)
         if price is None:
-            raise ServiceValidationError("A price is required")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="price_required"
+            )
         await coordinator.async_command(
             coordinator.client.update_rate_zone(
                 station_id,

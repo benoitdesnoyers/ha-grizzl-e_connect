@@ -15,6 +15,14 @@
         "data": {
           "password": "Password"
         }
+      },
+      "reconfigure": {
+        "title": "Change the Grizzl-E Connect account",
+        "description": "Update the account used by Home Assistant. Accounts created with Google or Apple sign-in can't be used.",
+        "data": {
+          "email": "Email",
+          "password": "Password"
+        }
       }
     },
     "error": {
@@ -26,7 +34,8 @@
     },
     "abort": {
       "already_configured": "This account is already configured.",
-      "reauth_successful": "Signed in again successfully."
+      "reauth_successful": "Signed in again successfully.",
+      "reconfigure_successful": "The account was updated."
     }
   },
   "entity": {
@@ -270,6 +279,54 @@
         "friday": "Friday",
         "saturday": "Saturday"
       }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Grizzl-E Connect options",
+        "data": {
+          "scan_interval": "Update interval"
+        },
+        "data_description": {
+          "scan_interval": "How often the Grizzl-E cloud is read, in seconds."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "auth_failed": {
+      "message": "Grizzl-E Connect refused the credentials. Sign in again from the integration page."
+    },
+    "command_failed": {
+      "message": "The charger didn't accept the command: {error}"
+    },
+    "update_failed": {
+      "message": "Could not read the charger's state: {error}"
+    },
+    "schedule_ignored": {
+      "message": "This schedule is ignored while the Club overnight offer is active."
+    },
+    "unknown_device": {
+      "message": "Unknown device."
+    },
+    "not_loaded": {
+      "message": "This device isn't a loaded Grizzl-E Connect charger."
+    },
+    "schedule_not_found": {
+      "message": "No schedule with id {id} on this charger."
+    },
+    "rate_zone_not_found": {
+      "message": "No rate zone with id {id} on this charger."
+    },
+    "name_required": {
+      "message": "A name is required."
+    },
+    "time_required": {
+      "message": "The {field} time is required unless all day is set."
+    },
+    "price_required": {
+      "message": "A price is required."
     }
   }
 }

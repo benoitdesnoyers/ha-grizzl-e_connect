@@ -162,6 +162,8 @@ class GrizzlEStation:
     error_code: str | None
     connectors: list[GrizzlEConnector]
     model: str | None
+    model_id: str | None
+    hw_version: str | None
     firmware: str | None
     currency: str | None
     current_limit: float | None  # A
@@ -181,6 +183,7 @@ class GrizzlEStation:
         if current_limit is None:
             current_limit = _number(data.get("dipSwitchCurrentLimit"))
         firmware = str(boot.get("firmwareVersion") or "").strip() or None
+        vendor = data.get("vendorData") or {}
         return cls(
             id=str(data.get("id") or data["_id"]),
             identity=data.get("identity"),
@@ -197,6 +200,8 @@ class GrizzlEStation:
             model=model.get("displayName")
             or model.get("name")
             or boot.get("chargePointModel"),
+            model_id=str(vendor.get("modelCode") or "").strip() or None,
+            hw_version=str(boot.get("chargePointModel") or "").strip() or None,
             firmware=firmware,
             currency=data.get("currency"),
             current_limit=current_limit,

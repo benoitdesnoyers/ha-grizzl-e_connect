@@ -285,10 +285,47 @@ async def test_command_error_is_shown(hass: HomeAssistant, mock_client: AsyncMoc
 
     await _setup(hass)
     mock_client.reboot.side_effect = GrizzlEApiError("HTTP 400")
-    with pytest.raises(HomeAssistantError):
+    with pytest.raises(HomeAssistantError) as err:
         await hass.services.async_call(
             "button", "press", {"entity_id": f"button.{DEV}_restart"}, blocking=True
         )
+    assert err.value.translation_key == "command_failed"
+    assert "HTTP 400" in str(err.value)
+
+
+async def test_device_info(hass: HomeAssistant, mock_client: AsyncMock) -> None:
+    await _setup(hass)
+    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, "abc123")})
+    assert device.model == "Grizzl-E Classic Connect"
+    assert device.model_id == "GRS-077-W-14-25J40-A-GB"
+    assert device.hw_version == "GRC 40A CLUB 2025"
+    assert device.sw_version == "USGCW070L-03.15.6"
+
+
+async def test_reconfigure(hass: HomeAssistant, mock_client: AsyncMock) -> None:
+    entry = await _setup(hass)
+    result = await entry.start_reconfigure_flow(hass)
+    assert result["type"] is FlowResultType.FORM
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_EMAIL: "[email protected]", CONF_PASSWORD: "new"}
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.unique_id == "[email protected]"
+    assert entry.title == "[email protected]"
+    assert entry.data[CONF_PASSWORD] == "new"
+
+
+async def test_options_scan_interval(hass: HomeAssistant, mock_client: AsyncMock) -> None:
+    entry = await _setup(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"scan_interval": 60}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.runtime_data.update_interval.total_seconds() == 60
+    assert entry.state is config_entries.ConfigEntryState.LOADED
 
 
 # --- services ----------------------------------------------------------------------

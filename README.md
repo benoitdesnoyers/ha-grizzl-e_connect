@@ -32,7 +32,9 @@ Per-cable entities get a port number (" 1", " 2") on a Duo.
 | Restart | button | Reboots the charger |
 | Schedule / Rate zone *name* | switch per schedule | Turn a charging window on or off. Attributes show its times and days |
 
-The cloud is polled every 30 seconds.
+The cloud is polled every 30 seconds by default. Change it in the
+integration's **Configure** (options) dialog, from 15 to 300 seconds. Use
+**Reconfigure** to switch to another account or update the password.
 
 ## Services
 
@@ -76,6 +78,12 @@ logger:
 
 **Settings → Devices & services → Grizzl-E Connect → ⋮ → Download diagnostics**
 shows the raw API data, with personal fields and tokens redacted.
+
+## Branding
+
+Icon and logo images are in `custom_components/grizzl_e_connect/brand/`
+(Home Assistant 2026.3 or later shows them automatically). The logo belongs
+to United Chargers and is used here for personal use only.
 
 ## Credits
 
