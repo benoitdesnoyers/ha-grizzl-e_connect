@@ -7,12 +7,15 @@
 //   "plateau"   : porte l'anneau de DEL et les 3 microrupteurs       (PETG)
 //   "collerette": serre la feuille de silicone et retient le capuchon (ASA / PETG)
 //   "capuchon"  : la partie qu'on appuie, translucide                 (PETG blanc/naturel)
+//   "pastille"  : coiffe de ressort, à imprimer en 3 exemplaires     (PETG)
 //   "gabarit"   : gabarit 2D de la feuille de silicone (export SVG/DXF)
 //   "assemblage": vue éclatée (ne pas imprimer)
 //
 // Empilement : boîtier ← plateau (vissé sur 3 poteaux) ; feuille de silicone posée
 // sur le rebord du boîtier ; capuchon posé sur la feuille ; collerette vissée par-dessus.
 // L'appui sur le capuchon pousse la feuille sur les leviers des microrupteurs.
+// Trois ressorts guidés (avec une pastille sur le dessus) repoussent la feuille
+// et le capuchon vers le haut ; leur tige-guide sert aussi de butée de course.
 //
 // Orientation d'impression : boîtier fond sur le plateau ; plateau à plat ;
 // collerette et capuchon À L'ENVERS (dessus sur le plateau) : leurs surfaces en
@@ -47,6 +50,14 @@ micro_e    = 6.4;
 entraxe_trous_micro = 9.5;
 course_max = 2.5;   // course avant la butée
 
+/* [Ressorts de rappel] */
+ressort_d_ext   = 6;    // ressort de compression, diamètre extérieur
+ressort_l_libre = 15;   // longueur libre (précharge au repos ≈ l_libre − 11,4 mm)
+tige_d          = 3;    // tige-guide (dans le ressort)
+pastille_d      = 8;    // coiffe posée sous la feuille
+pastille_ep     = 1.6;
+pastille_tenon  = 3;    // longueur du tenon qui entre dans le ressort
+
 /* [Anneau de DEL WS2812] */
 anneau_r_ext = 34;  // anneau 16 DEL : Ø68 ext. / Ø52 int.
 anneau_r_int = 26;
@@ -66,7 +77,10 @@ z_plateau = ep_fond + h_poteaux;          // dessous du plateau
 z_dessus_plateau = z_plateau + ep_plateau;
 angles_micro   = [0, 120, 240];
 angles_poteaux = [60, 180, 300];
-angles_butees  = [30, 150, 270];
+angles_ressorts = [90, 210, 330];
+// Hauteurs dérivées (la feuille repose sur le rebord, à z = h_boitier)
+z_dessous_pastille = h_boitier - pastille_ep;          // appui du ressort
+z_tige = h_boitier - 0.6 - course_max;                  // haut de la tige = butée
 
 // --- Boîtier -------------------------------------------------------------------
 
@@ -128,9 +142,11 @@ module plateau() {
             // Pattes des microrupteurs (côté intérieur du rupteur)
             for (a = angles_micro) rotate(a)
                 translate([r_micro - micro_e / 2, 0, ep_plateau]) patte_micro();
-            // Butées : limitent la course pour protéger les leviers
-            for (a = angles_butees) rotate(a) translate([r_micro, 0, 0])
-                cylinder(d = 5, h = (h_boitier - ep_feuille - course_max) - z_plateau);
+            // Ressorts : assise + tige-guide (la tige sert de butée de course)
+            for (a = angles_ressorts) rotate(a) translate([r_micro, 0, 0]) {
+                cylinder(d = ressort_d_ext + 3, h = ep_plateau + 0.8);
+                cylinder(d = tige_d, h = z_tige - z_plateau, $fn = 32);
+            }
         }
         // Passage des fils au centre
         translate([0, 0, -1]) cylinder(r = 15, h = ep_plateau + 2);
@@ -207,6 +223,20 @@ module capuchon() {
     }
 }
 
+// --- Pastille de ressort ------------------------------------------------------
+// Répartit la poussée du ressort sous la feuille. Le trou borgne reçoit la tige :
+// quand la tige touche le fond du trou, la course s'arrête.
+
+module pastille() {
+    difference() {
+        union() {
+            cylinder(d = pastille_d, h = pastille_ep, $fn = 48);
+            translate([0, 0, -pastille_tenon]) cylinder(d = ressort_d_ext - 2, h = pastille_tenon, $fn = 32);
+        }
+        translate([0, 0, -pastille_tenon - 1]) cylinder(d = tige_d + 0.4, h = pastille_tenon + 1 + pastille_ep - 0.6, $fn = 32);
+    }
+}
+
 // --- Gabarit de la feuille de silicone ----------------------------------------
 
 module gabarit() {
@@ -230,11 +260,19 @@ module assemblage(eclate = 25) {
         plateau();
         for (a = angles_micro) rotate(a)
             translate([r_micro - micro_e / 2, 0, ep_plateau]) microrupteur_factice();
+        for (a = angles_ressorts) rotate(a) translate([r_micro, 0, ep_plateau + 0.8]) {
+            color("silver") difference() {
+                cylinder(d = ressort_d_ext, h = z_dessous_pastille - z_plateau - ep_plateau - 0.8 - eclate * 0.3 + eclate * 0.8, $fn = 32);
+                translate([0, 0, -1]) cylinder(d = ressort_d_ext - 1, h = 40, $fn = 32);
+            }
+        }
         color("black") translate([0, 0, ep_plateau - 1]) difference() {
             cylinder(r = anneau_r_ext, h = 1.6);
             translate([0, 0, -1]) cylinder(r = anneau_r_int, h = 4);
         }
     }
+    for (a = angles_ressorts) rotate(a) translate([r_micro, 0, z_dessous_pastille + eclate * 0.8])
+        color("orange") pastille();
     color("lightblue", 0.5) translate([0, 0, h_boitier + eclate * 0.8])
         linear_extrude(ep_feuille) gabarit();
     color("white", 0.85) translate([0, 0, h_boitier + ep_feuille + eclate * 1.6]) capuchon();
@@ -247,6 +285,7 @@ if (piece == "boitier") boitier();
 else if (piece == "plateau") plateau();
 else if (piece == "collerette") rotate([180, 0, 0]) translate([0, 0, -h_collerette]) collerette();
 else if (piece == "capuchon") rotate([180, 0, 0]) translate([0, 0, -h_bouton]) capuchon();
+else if (piece == "pastille") rotate([180, 0, 0]) translate([0, 0, -pastille_ep]) pastille();
 else if (piece == "gabarit") gabarit();
 else if (piece == "assemblage") assemblage();
 else if (piece == "monte") assemblage(0);
