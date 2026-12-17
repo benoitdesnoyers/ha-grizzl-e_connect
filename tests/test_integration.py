@@ -6,7 +6,11 @@ from unittest.mock import AsyncMock
 
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.grizzl_e_connect.api import GrizzlEAuthError, GrizzlEStation
+from custom_components.grizzl_e_connect.api import (
+    GrizzlEAuthError,
+    GrizzlESocialLoginError,
+    GrizzlEStation,
+)
 from custom_components.grizzl_e_connect.const import DOMAIN
 from homeassistant import config_entries
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
@@ -41,6 +45,18 @@ async def test_config_flow_invalid_auth(
     result = await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "invalid_auth"}
+
+
+async def test_config_flow_social_login(
+    hass: HomeAssistant, mock_client: AsyncMock
+) -> None:
+    mock_client.login.side_effect = GrizzlESocialLoginError
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "social_login"}
 
 
 async def _setup(hass: HomeAssistant) -> MockConfigEntry:

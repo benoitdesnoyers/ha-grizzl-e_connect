@@ -12,7 +12,13 @@ from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .api import GrizzlEAuthError, GrizzlEClient, GrizzlEConnectionError, GrizzlEError
+from .api import (
+    GrizzlEAuthError,
+    GrizzlEClient,
+    GrizzlEConnectionError,
+    GrizzlEError,
+    GrizzlESocialLoginError,
+)
 from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
@@ -37,6 +43,8 @@ class GrizzlEConfigFlow(ConfigFlow, domain=DOMAIN):
         try:
             await client.login()
             await client.get_stations()
+        except GrizzlESocialLoginError:
+            return {"base": "social_login"}
         except GrizzlEAuthError:
             return {"base": "invalid_auth"}
         except GrizzlEConnectionError:

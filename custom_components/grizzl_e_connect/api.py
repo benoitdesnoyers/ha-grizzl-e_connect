@@ -48,6 +48,10 @@ class GrizzlEAuthError(GrizzlEError):
     """The credentials were refused."""
 
 
+class GrizzlESocialLoginError(GrizzlEAuthError):
+    """The account signs in with Google/Apple and has no password."""
+
+
 class GrizzlEApiError(GrizzlEError):
     """The API answered with an unexpected error or payload."""
 
@@ -153,6 +157,8 @@ class GrizzlEClient:
                     raise GrizzlEAuthError(f"HTTP {resp.status}")
                 if resp.status >= 500:
                     raise GrizzlEConnectionError(f"HTTP {resp.status}: {text[:200]}")
+                if resp.status >= 400 and "oAuthUsersMustUseSocialLogin" in text:
+                    raise GrizzlESocialLoginError(text[:200])
                 if resp.status >= 400:
                     raise GrizzlEApiError(f"HTTP {resp.status}: {text[:200]}")
         except (aiohttp.ClientError, TimeoutError) as err:

@@ -19,6 +19,7 @@
     },
     "error": {
       "invalid_auth": "Courriel ou mot de passe invalide.",
+      "social_login": "Ce compte se connecte avec Google ou Apple et n'a pas de mot de passe. Crée un compte Grizzl-E Connect avec courriel et mot de passe, partage-lui la borne depuis l'application, puis utilise ce compte ici.",
       "cannot_connect": "Impossible de joindre les serveurs Grizzl-E Connect.",
       "unknown": "Erreur inattendue, voir les journaux."
     },

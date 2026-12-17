@@ -13,6 +13,7 @@ from custom_components.grizzl_e_connect.api import (
     API_BASE,
     GrizzlEAuthError,
     GrizzlEClient,
+    GrizzlESocialLoginError,
     _jwt_expiry,
 )
 from homeassistant.core import HomeAssistant
@@ -57,6 +58,24 @@ async def test_bad_credentials(
     client = GrizzlEClient(async_get_clientsession(hass), "a@b.c", "bad")
     with pytest.raises(GrizzlEAuthError):
         await client.get_stations()
+
+
+async def test_social_login_account(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    aioclient_mock.post(
+        f"{API_BASE}/client/auth/login",
+        status=400,
+        json={
+            "statusCode": 400,
+            "path": "/client/auth/login",
+            "message": "validation.oAuthUsersMustUseSocialLogin",
+            "description": "Bad Request",
+        },
+    )
+    client = GrizzlEClient(async_get_clientsession(hass), "a@b.c", "pw")
+    with pytest.raises(GrizzlESocialLoginError):
+        await client.login()
 
 
 async def test_set_mode(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:

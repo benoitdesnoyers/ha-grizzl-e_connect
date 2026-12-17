@@ -19,6 +19,7 @@
     },
     "error": {
       "invalid_auth": "Invalid email or password.",
+      "social_login": "This account signs in with Google or Apple and has no password. Create a Grizzl-E Connect account with an email and password, share the charger with it from the app, then use that account here.",
       "cannot_connect": "Could not reach the Grizzl-E Connect servers.",
       "unknown": "Unexpected error, see the logs."
     },
