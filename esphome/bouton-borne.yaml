@@ -1,12 +1,11 @@
 # Bouton géant pour la borne Grizzl-E (ESP32-C3 Super Mini + anneau WS2812)
 #
-# Bouton d'urgence : quand la borne est en Planifié, un appui lance une recharge
-# immédiate (comme « Recharge » dans l'application). Il n'arrête jamais une
-# recharge et ne change pas l'horaire : la borne revient d'elle-même à
-# l'horaire à la fin de la recharge.
+# Bouton d'urgence : quand la borne n'est pas en recharge (Planifié ou Arrêt),
+# un appui lance une recharge immédiate (comme « Recharge » dans
+# l'application). Il n'arrête jamais une recharge.
 #
 # Veille : au repos, l'anneau est éteint. Un appui le « réveille » : il affiche
-# l'état de la borne et, si elle est en Planifié, lance la recharge. Après 30 s
+# l'état de la borne et lance la recharge si elle n'est pas déjà en cours. Après 30 s
 # sans changement (mode, statut, véhicule branché, en recharge), l'anneau
 # s'éteint de nouveau. L'ESP32 reste connecté pendant la veille pour réagir
 # instantanément (voir esphome/README.md).
@@ -223,7 +222,7 @@ script:
           condition:
             lambda: |-
               return global_api_server->is_connected()
-                  && id(mode).state == "schedule"
+                  && id(mode).state != "active"
                   && !id(en_recharge).state
                   && !id(probleme).state
                   && id(statut).state != "unavailable"
@@ -255,9 +254,14 @@ script:
   # Un état surveillé a changé : relancer le compteur d'éveil
   - id: changement
     then:
+      # La demande a abouti : la recharge a démarré, ou la borne l'a acceptée
+      # mais le véhicule ne tire pas de courant (batterie pleine, etc.)
       - if:
           condition:
-            lambda: return id(en_recharge).state;
+            lambda: |-
+              const std::string s = id(statut).state;
+              return id(en_recharge).state || s == "suspended_ev"
+                  || s == "suspended_evse" || s == "finishing";
           then:
             - globals.set:
                 id: en_attente
@@ -310,12 +314,14 @@ script:
             couleur(1.0, 0.45, 0.0, 1.0, "Problème");     // orange lent : problème
           } else if (id(en_recharge).state || s == "charging") {
             couleur(0.0, 1.0, 0.0, 1.0, "Respiration");   // vert qui respire : en recharge
-          } else if (id(en_attente) || m == "active") {
+          } else if (id(en_attente)) {
             couleur(0.0, 1.0, 0.0, 1.0, "Démarrage");     // vert rapide : recharge demandée
-          } else if (m == "schedule") {
-            couleur(1.0, 0.45, 0.0, 1.0, "Problème");     // la demande n'a pas abouti
+          } else if (m == "active") {
+            couleur(0.0, 1.0, 0.0, 1.0, "None");          // vert fixe : recharge acceptée,
+                                                          // le véhicule ne tire pas de courant
           } else {
-            couleur(1.0, 0.0, 0.0, 0.15, "None");         // rouge faible : borne en Arrêt
+            couleur(1.0, 0.45, 0.0, 1.0, "Problème");     // Planifié ou Arrêt pendant l'éveil :
+                                                          // la demande n'a pas abouti
           }
           call.perform();
 

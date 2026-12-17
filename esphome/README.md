@@ -12,11 +12,12 @@ C'est un **bouton d'urgence** pour dépasser l'horaire. Au repos, l'anneau est
 | --- | --- | --- |
 | Problème : Home Assistant injoignable, borne indisponible ou en défaut | Rien | Orange, clignotement lent |
 | En recharge (planifiée ou non) | Rien | Vert qui respire |
-| Planifié, pas de recharge | Lance la recharge (comme « Recharge » dans l'application) | Vert, clignotement rapide jusqu'au début de la recharge, puis vert qui respire |
-| Arrêt | Rien | Rouge faible |
+| Planifié ou Arrêt | Lance la recharge (comme « Recharge » dans l'application) | Vert, clignotement rapide jusqu'au début de la recharge, puis vert qui respire |
 
-Si la recharge demandée n'a pas démarré après 60 s, l'anneau passe à
-l'orange lent.
+Si la borne accepte la recharge mais que le véhicule ne tire pas de courant
+(batterie pleine, par exemple), l'anneau reste **vert fixe**. Si la borne
+n'est toujours pas passée en Recharge après 60 s, ou si elle revient en
+Planifié ou en Arrêt pendant l'éveil, l'anneau passe à l'**orange lent**.
 
 Une fois éveillé, l'anneau reste allumé **30 s**. Le compteur repart à zéro
 à chaque changement du mode, du statut, de « véhicule branché » ou de « en

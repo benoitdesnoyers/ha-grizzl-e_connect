@@ -110,7 +110,7 @@ repart à chaque changement d'état de la borne).
 
 | Couleur | État |
 | --- | --- |
-| Orange, clignotement lent | Problème : Home Assistant injoignable, borne indisponible ou en défaut, ou recharge demandée qui n'a pas démarré |
+| Orange, clignotement lent | Problème : Home Assistant injoignable, borne indisponible ou en défaut, ou la borne n'a pas accepté la recharge |
 | Vert, clignotement rapide | Recharge demandée, en attente qu'elle démarre |
 | Vert qui respire | En recharge |
-| Rouge faible | Borne en Arrêt (le bouton ne fait rien) |
+| Vert fixe | Recharge acceptée, mais le véhicule ne tire pas de courant (batterie pleine, etc.) |
