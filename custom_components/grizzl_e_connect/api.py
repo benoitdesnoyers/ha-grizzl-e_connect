@@ -227,8 +227,24 @@ class GrizzlEClient:
                 timeout=REQUEST_TIMEOUT,
             ) as resp:
                 text = await resp.text()
+                if not auth:
+                    # Login: never log the body (password) or answer (token)
+                    _LOGGER.debug("%s %s -> HTTP %s", method, path, resp.status)
+                elif method == "GET":
+                    _LOGGER.debug(
+                        "%s %s -> HTTP %s (%d bytes)", method, path, resp.status, len(text)
+                    )
+                else:
+                    _LOGGER.debug(
+                        "%s %s %s -> HTTP %s %s",
+                        method,
+                        path,
+                        json_body,
+                        resp.status,
+                        text[:500],
+                    )
                 if resp.status in (401, 403):
-                    raise GrizzlEAuthError(f"HTTP {resp.status}")
+                    raise GrizzlEAuthError(f"HTTP {resp.status}: {text[:200]}")
                 if resp.status >= 500:
                     raise GrizzlEConnectionError(f"HTTP {resp.status}: {text[:200]}")
                 if resp.status >= 400 and "oAuthUsersMustUseSocialLogin" in text:
