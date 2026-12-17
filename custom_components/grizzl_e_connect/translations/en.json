@@ -1,0 +1,275 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Grizzl-E Connect account",
+        "description": "Sign in with the account used in the Grizzl-E Connect app.",
+        "data": {
+          "email": "Email",
+          "password": "Password"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sign in again",
+        "description": "The password for {email} was refused. Enter the current password.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Invalid email or password.",
+      "social_login": "This account signs in with Google or Apple and has no password. Create a Grizzl-E Connect account with an email and password, share the charger with it from the app, then use that account here.",
+      "cannot_connect": "Could not reach the Grizzl-E Connect servers.",
+      "unknown": "Unexpected error, see the logs.",
+      "not_verified": "This account's email address isn't verified yet. Finish the verification in the Grizzl-E Connect app, then try again."
+    },
+    "abort": {
+      "already_configured": "This account is already configured.",
+      "reauth_successful": "Signed in again successfully."
+    }
+  },
+  "entity": {
+    "select": {
+      "mode": {
+        "name": "Mode{port}",
+        "state": {
+          "active": "Charging",
+          "schedule": "Scheduled",
+          "inactive": "Off"
+        }
+      }
+    },
+    "sensor": {
+      "station_status": {
+        "name": "Station status",
+        "state": {
+          "available": "Available",
+          "preparing": "Car connected",
+          "charging": "Charging",
+          "suspended_evse": "Paused by charger",
+          "suspended_ev": "Paused by car",
+          "finishing": "Finished",
+          "reserved": "Reserved",
+          "unavailable": "Unavailable",
+          "faulted": "Faulted"
+        }
+      },
+      "station_error_code": {
+        "name": "Station error code"
+      },
+      "next_schedule": {
+        "name": "Next scheduled charge"
+      },
+      "status": {
+        "name": "Status{port}",
+        "state": {
+          "available": "Available",
+          "preparing": "Car connected",
+          "charging": "Charging",
+          "suspended_evse": "Paused by charger",
+          "suspended_ev": "Paused by car",
+          "finishing": "Finished",
+          "reserved": "Reserved",
+          "unavailable": "Unavailable",
+          "faulted": "Faulted"
+        }
+      },
+      "error_code": {
+        "name": "Error code{port}"
+      },
+      "power": {
+        "name": "Power{port}"
+      },
+      "current": {
+        "name": "Current{port}"
+      },
+      "voltage": {
+        "name": "Voltage{port}"
+      },
+      "temperature": {
+        "name": "Temperature{port}"
+      },
+      "session_energy": {
+        "name": "Session energy{port}"
+      },
+      "session_time": {
+        "name": "Session time{port}"
+      },
+      "session_cost": {
+        "name": "Session cost{port}"
+      },
+      "session_start": {
+        "name": "Session start{port}"
+      }
+    },
+    "binary_sensor": {
+      "charging": {
+        "name": "Charging{port}"
+      },
+      "car_connected": {
+        "name": "Car connected{port}"
+      },
+      "active_by_schedule": {
+        "name": "Schedule active{port}"
+      }
+    },
+    "number": {
+      "current_limit": {
+        "name": "Current limit"
+      }
+    },
+    "switch": {
+      "schedule": {
+        "name": "Schedule {name}"
+      },
+      "rate_zone": {
+        "name": "Rate zone {name}"
+      },
+      "overnight_offer": {
+        "name": "Overnight offer"
+      }
+    }
+  },
+  "services": {
+    "set_schedule": {
+      "name": "Set schedule",
+      "description": "Create a charging schedule, or update one by its ID. When updating, omitted fields keep their current values. Turn schedules on and off with their switches; the charger follows them when its charge mode is Schedule.",
+      "fields": {
+        "device_id": {
+          "name": "Charger",
+          "description": "The Grizzl-E charger."
+        },
+        "schedule_id": {
+          "name": "Schedule ID",
+          "description": "ID of the schedule to update (the schedule_id attribute of its switch). Leave empty to create a new schedule."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Name shown in the app."
+        },
+        "start": {
+          "name": "Start",
+          "description": "Start time, in the charger's timezone."
+        },
+        "end": {
+          "name": "End",
+          "description": "End time, in the charger's timezone."
+        },
+        "days": {
+          "name": "Days",
+          "description": "Days the window applies to. Defaults to every day for a new one."
+        },
+        "all_day": {
+          "name": "All day",
+          "description": "Apply all day instead of between start and end."
+        },
+        "current_limit": {
+          "name": "Current limit",
+          "description": "Maximum current while this schedule is active."
+        },
+        "connector": {
+          "name": "Connector",
+          "description": "0 for all connectors, or 1 and 2 for the cables of a Duo."
+        }
+      }
+    },
+    "delete_schedule": {
+      "name": "Delete schedule",
+      "description": "Delete a charging schedule.",
+      "fields": {
+        "device_id": {
+          "name": "Charger",
+          "description": "The Grizzl-E charger."
+        },
+        "schedule_id": {
+          "name": "Schedule ID",
+          "description": "ID of the schedule to delete (the schedule_id attribute of its switch)."
+        }
+      }
+    },
+    "set_rate_zone": {
+      "name": "Set rate zone",
+      "description": "Create a time-of-use electricity rate zone, or update one by its ID. When updating, omitted fields keep their current values.",
+      "fields": {
+        "device_id": {
+          "name": "Charger",
+          "description": "The Grizzl-E charger."
+        },
+        "zone_id": {
+          "name": "Rate zone ID",
+          "description": "ID of the rate zone to update (the schedule_id attribute of its switch). Leave empty to create a new rate zone."
+        },
+        "price": {
+          "name": "Price",
+          "description": "Price per kWh in the station's currency."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Name shown in the app."
+        },
+        "start": {
+          "name": "Start",
+          "description": "Start time, in the charger's timezone."
+        },
+        "end": {
+          "name": "End",
+          "description": "End time, in the charger's timezone."
+        },
+        "days": {
+          "name": "Days",
+          "description": "Days the window applies to. Defaults to every day for a new one."
+        },
+        "all_day": {
+          "name": "All day",
+          "description": "Apply all day instead of between start and end."
+        },
+        "summer_price": {
+          "name": "Summer price",
+          "description": "Separate price per kWh for the summer season."
+        }
+      }
+    },
+    "delete_rate_zone": {
+      "name": "Delete rate zone",
+      "description": "Delete a time-of-use electricity rate zone.",
+      "fields": {
+        "device_id": {
+          "name": "Charger",
+          "description": "The Grizzl-E charger."
+        },
+        "zone_id": {
+          "name": "Rate zone ID",
+          "description": "ID of the rate zone to delete (the schedule_id attribute of its switch)."
+        }
+      }
+    },
+    "set_base_rate": {
+      "name": "Set base rate",
+      "description": "Set the base electricity price per kWh used outside rate zones.",
+      "fields": {
+        "device_id": {
+          "name": "Charger",
+          "description": "The Grizzl-E charger."
+        },
+        "price": {
+          "name": "Price",
+          "description": "Price per kWh in the station's currency."
+        }
+      }
+    }
+  },
+  "selector": {
+    "weekday": {
+      "options": {
+        "sunday": "Sunday",
+        "monday": "Monday",
+        "tuesday": "Tuesday",
+        "wednesday": "Wednesday",
+        "thursday": "Thursday",
+        "friday": "Friday",
+        "saturday": "Saturday"
+      }
+    }
+  }
+}

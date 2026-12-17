@@ -1,0 +1,12 @@
+{
+  "domain": "grizzl_e_connect",
+  "name": "Grizzl-E Connect",
+  "codeowners": ["@benoitdesnoyers"],
+  "config_flow": true,
+  "documentation": "https://github.com/benoitdesnoyers/ha-grizzl-e_connect",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/benoitdesnoyers/ha-grizzl-e_connect/issues",
+  "requirements": [],
+  "version": "0.4.0"
+}
