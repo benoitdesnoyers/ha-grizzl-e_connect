@@ -20,6 +20,7 @@ from homeassistant.const import (
     UnitOfEnergy,
     UnitOfPower,
     UnitOfTemperature,
+    UnitOfTime,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -30,28 +31,19 @@ from .coordinator import GrizzlEConfigEntry, GrizzlECoordinator
 from .entity import GrizzlEEntity
 
 
-def _status(entity: GrizzlEEntity) -> str | None:
-    status = entity.connector_status
-    if status is None:
-        return None
-    return OCPP_STATUSES.get(status, slugify(status))
+def _timestamp(value: str | None) -> datetime | None:
+    return dt_util.parse_datetime(value) if value else None
 
 
-def _error_code(entity: GrizzlEEntity) -> str | None:
-    station = entity.station
-    for connector in station.connectors:
-        if connector.error_code and connector.error_code != "NoError":
-            return connector.error_code
-    return station.error_code or (
-        station.connectors[0].error_code if station.connectors else None
-    )
+def _status(value: str | None) -> str | None:
+    return OCPP_STATUSES.get(value, slugify(value)) if value else None
 
 
-def _charge_value(attr: str, idle: float | None = None) -> Callable[[GrizzlEEntity], Any]:
-    """Value from the running session; `idle` when nothing is charging."""
+def _charge(attr: str, idle: float | None = None) -> Callable[[GrizzlEEntity], Any]:
+    """Value of the running session; `idle` when nothing is charging."""
 
     def get(entity: GrizzlEEntity) -> Any:
-        charge = entity.station.charge
+        charge = entity.charge
         return getattr(charge, attr) if charge else idle
 
     return get
@@ -60,10 +52,9 @@ def _charge_value(attr: str, idle: float | None = None) -> Callable[[GrizzlEEnti
 def _next_schedule(entity: GrizzlEEntity) -> datetime | None:
     station = entity.station
     value = station.next_schedule_time or next(
-        (c.next_schedule_time for c in station.connectors if c.next_schedule_time),
-        None,
+        (c.next_schedule_time for c in station.connectors if c.next_schedule_time), None
     )
-    return dt_util.parse_datetime(value) if value else None
+    return _timestamp(value)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -71,23 +62,84 @@ class GrizzlESensorDescription(SensorEntityDescription):
     """Describes a Grizzl-E sensor."""
 
     value_fn: Callable[[GrizzlEEntity], Any]
+    per_connector: bool = True
 
 
 DESCRIPTIONS: tuple[GrizzlESensorDescription, ...] = (
+    # --- station ---
+    GrizzlESensorDescription(
+        key="station_status",
+        translation_key="station_status",
+        device_class=SensorDeviceClass.ENUM,
+        options=list(OCPP_STATUSES.values()),
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda e: _status(e.station.status),
+        per_connector=False,
+    ),
+    GrizzlESensorDescription(
+        key="station_error_code",
+        translation_key="station_error_code",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda e: e.station.error_code,
+        per_connector=False,
+    ),
+    GrizzlESensorDescription(
+        key="next_schedule",
+        translation_key="next_schedule",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        value_fn=_next_schedule,
+        per_connector=False,
+    ),
+    # --- per cable ---
     GrizzlESensorDescription(
         key="status",
         translation_key="status",
         device_class=SensorDeviceClass.ENUM,
         options=list(OCPP_STATUSES.values()),
-        value_fn=_status,
+        value_fn=lambda e: _status(e.connector.status if e.connector else None),
+    ),
+    GrizzlESensorDescription(
+        key="error_code",
+        translation_key="error_code",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda e: e.connector.error_code if e.connector else None,
     ),
     GrizzlESensorDescription(
         key="power",
+        translation_key="power",
         device_class=SensorDeviceClass.POWER,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfPower.KILO_WATT,
         suggested_display_precision=2,
-        value_fn=_charge_value("power", idle=0),
+        value_fn=_charge("power", idle=0),
+    ),
+    GrizzlESensorDescription(
+        key="current",
+        translation_key="current",
+        device_class=SensorDeviceClass.CURRENT,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
+        suggested_display_precision=1,
+        value_fn=_charge("current", idle=0),
+    ),
+    GrizzlESensorDescription(
+        key="voltage",
+        translation_key="voltage",
+        device_class=SensorDeviceClass.VOLTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfElectricPotential.VOLT,
+        entity_registry_enabled_default=False,
+        value_fn=_charge("voltage"),
+    ),
+    GrizzlESensorDescription(
+        key="temperature",
+        translation_key="temperature",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=_charge("temperature"),
     ),
     GrizzlESensorDescription(
         key="session_energy",
@@ -97,51 +149,31 @@ DESCRIPTIONS: tuple[GrizzlESensorDescription, ...] = (
         native_unit_of_measurement=UnitOfEnergy.WATT_HOUR,
         suggested_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         suggested_display_precision=2,
-        value_fn=_charge_value("energy"),
+        value_fn=_charge("energy"),
     ),
     GrizzlESensorDescription(
-        key="current",
-        device_class=SensorDeviceClass.CURRENT,
+        key="session_time",
+        translation_key="session_time",
+        device_class=SensorDeviceClass.DURATION,
         state_class=SensorStateClass.MEASUREMENT,
-        native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
-        suggested_display_precision=1,
-        value_fn=_charge_value("current", idle=0),
+        native_unit_of_measurement=UnitOfTime.SECONDS,
+        suggested_unit_of_measurement=UnitOfTime.HOURS,
+        suggested_display_precision=2,
+        value_fn=_charge("duration"),
     ),
     GrizzlESensorDescription(
-        key="voltage",
-        device_class=SensorDeviceClass.VOLTAGE,
-        state_class=SensorStateClass.MEASUREMENT,
-        native_unit_of_measurement=UnitOfElectricPotential.VOLT,
-        entity_registry_enabled_default=False,
-        value_fn=_charge_value("voltage"),
+        key="session_cost",
+        translation_key="session_cost",
+        device_class=SensorDeviceClass.MONETARY,
+        state_class=SensorStateClass.TOTAL,
+        suggested_display_precision=2,
+        value_fn=_charge("price_total"),
     ),
     GrizzlESensorDescription(
-        key="temperature",
-        device_class=SensorDeviceClass.TEMPERATURE,
-        state_class=SensorStateClass.MEASUREMENT,
-        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        entity_category=EntityCategory.DIAGNOSTIC,
-        value_fn=_charge_value("temperature"),
-    ),
-    GrizzlESensorDescription(
-        key="current_limit",
-        translation_key="current_limit",
-        device_class=SensorDeviceClass.CURRENT,
-        native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
-        entity_category=EntityCategory.DIAGNOSTIC,
-        value_fn=lambda e: e.station.current_limit,
-    ),
-    GrizzlESensorDescription(
-        key="next_schedule",
-        translation_key="next_schedule",
+        key="session_start",
+        translation_key="session_start",
         device_class=SensorDeviceClass.TIMESTAMP,
-        value_fn=_next_schedule,
-    ),
-    GrizzlESensorDescription(
-        key="error_code",
-        translation_key="error_code",
-        entity_category=EntityCategory.DIAGNOSTIC,
-        value_fn=_error_code,
+        value_fn=lambda e: _timestamp(e.charge.start_at) if e.charge else None,
     ),
 )
 
@@ -152,15 +184,21 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     coordinator = entry.runtime_data
-    async_add_entities(
-        GrizzlESensor(coordinator, station_id, description)
-        for station_id in coordinator.data
-        for description in DESCRIPTIONS
-    )
+    entities: list[GrizzlESensor] = []
+    for station_id, station in coordinator.data.items():
+        for description in DESCRIPTIONS:
+            if description.per_connector:
+                entities.extend(
+                    GrizzlESensor(coordinator, station_id, description, c.index)
+                    for c in station.connectors
+                )
+            else:
+                entities.append(GrizzlESensor(coordinator, station_id, description))
+    async_add_entities(entities)
 
 
 class GrizzlESensor(GrizzlEEntity, SensorEntity):
-    """A sensor of a Grizzl-E station."""
+    """A sensor of a Grizzl-E station or cable."""
 
     entity_description: GrizzlESensorDescription
 
@@ -169,9 +207,14 @@ class GrizzlESensor(GrizzlEEntity, SensorEntity):
         coordinator: GrizzlECoordinator,
         station_id: str,
         description: GrizzlESensorDescription,
+        connector_index: int | None = None,
     ) -> None:
-        super().__init__(coordinator, station_id, description.key)
+        super().__init__(coordinator, station_id, description.key, connector_index)
         self.entity_description = description
+
+    @property
+    def native_value(self) -> Any:
+        return self.entity_description.value_fn(self)
 
     @property
     def options(self) -> list[str] | None:
@@ -185,5 +228,22 @@ class GrizzlESensor(GrizzlEEntity, SensorEntity):
         return options
 
     @property
-    def native_value(self) -> Any:
-        return self.entity_description.value_fn(self)
+    def native_unit_of_measurement(self) -> str | None:
+        key = self.entity_description.key
+        charge = self.charge
+        if key == "temperature" and charge and charge.temperature_unit == "Fahrenheit":
+            return UnitOfTemperature.FAHRENHEIT
+        if key == "session_cost":
+            return (
+                (charge.currency if charge else None)
+                or self.station.currency
+                or self.hass.config.currency
+            )
+        return super().native_unit_of_measurement
+
+    @property
+    def last_reset(self) -> datetime | None:
+        # The session cost restarts with every session
+        if self.entity_description.key == "session_cost" and self.charge:
+            return _timestamp(self.charge.start_at)
+        return None

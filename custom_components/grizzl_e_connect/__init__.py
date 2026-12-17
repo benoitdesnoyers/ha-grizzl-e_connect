@@ -2,22 +2,36 @@
 
 from __future__ import annotations
 
-from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, Platform
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.typing import ConfigType
 
-from .api import GrizzlEClient
-from .coordinator import GrizzlEConfigEntry, GrizzlECoordinator
+from .const import DOMAIN
+from .coordinator import GrizzlEConfigEntry, GrizzlECoordinator, create_client
+from .services import async_setup_services
 
-PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.SELECT, Platform.SENSOR]
+PLATFORMS: list[Platform] = [
+    Platform.BINARY_SENSOR,
+    Platform.BUTTON,
+    Platform.NUMBER,
+    Platform.SELECT,
+    Platform.SENSOR,
+    Platform.SWITCH,
+]
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Register the services once."""
+    async_setup_services(hass)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: GrizzlEConfigEntry) -> bool:
     """Set up Grizzl-E Connect from a config entry."""
-    client = GrizzlEClient(
-        async_get_clientsession(hass), entry.data[CONF_EMAIL], entry.data[CONF_PASSWORD]
-    )
-    coordinator = GrizzlECoordinator(hass, entry, client)
+    coordinator = GrizzlECoordinator(hass, entry, create_client(hass, entry))
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
 

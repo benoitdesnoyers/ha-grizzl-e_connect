@@ -2,19 +2,43 @@
 
 from __future__ import annotations
 
+from collections.abc import Awaitable
 import logging
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import GrizzlEAuthError, GrizzlEClient, GrizzlEError, GrizzlEStation
-from .const import DOMAIN, UPDATE_INTERVAL
+from .const import CONF_REFRESH_TOKEN, CONF_TOKEN, DOMAIN, UPDATE_INTERVAL
 
 _LOGGER = logging.getLogger(__name__)
 
 type GrizzlEConfigEntry = ConfigEntry[GrizzlECoordinator]
+
+
+def create_client(hass: HomeAssistant, entry: ConfigEntry) -> GrizzlEClient:
+    """Build a client for an entry, saving any tokens the cloud issues."""
+
+    @callback
+    def tokens_updated(token: str, refresh_token: str | None) -> None:
+        hass.config_entries.async_update_entry(
+            entry,
+            data={**entry.data, CONF_TOKEN: token, CONF_REFRESH_TOKEN: refresh_token},
+        )
+
+    return GrizzlEClient(
+        async_get_clientsession(hass),
+        entry.data[CONF_EMAIL],
+        entry.data[CONF_PASSWORD],
+        token=entry.data.get(CONF_TOKEN),
+        refresh_token=entry.data.get(CONF_REFRESH_TOKEN),
+        on_tokens_updated=tokens_updated,
+    )
 
 
 class GrizzlECoordinator(DataUpdateCoordinator[dict[str, GrizzlEStation]]):
@@ -43,20 +67,32 @@ class GrizzlECoordinator(DataUpdateCoordinator[dict[str, GrizzlEStation]]):
             raise UpdateFailed(str(err)) from err
         for station in stations:
             _LOGGER.debug(
-                "Station %s: mode=%s status=%s schedule=%s connectors=%s",
+                "Station %s: mode=%s status=%s connectors=%s",
                 station.serial_number or station.id,
                 station.mode,
                 station.status,
-                station.raw.get("schedule"),
                 [
                     {
                         "mode": c.mode,
                         "status": c.status,
                         "charging_session": c.charge is not None,
                         "manualChargeStartedAt": c.raw.get("manualChargeStartedAt"),
-                        "isActiveBySchedule": c.raw.get("isActiveBySchedule"),
+                        "isActiveBySchedule": c.is_active_by_schedule,
                     }
                     for c in station.connectors
                 ],
             )
         return {station.id: station for station in stations}
+
+    async def async_command(self, command: Awaitable[Any]) -> None:
+        """Run a client command, show errors in the UI, then refresh."""
+        try:
+            await command
+        except GrizzlEAuthError as err:
+            self.config_entry.async_start_reauth(self.hass)
+            raise HomeAssistantError(
+                f"Grizzl-E Connect refused the credentials: {err}"
+            ) from err
+        except GrizzlEError as err:
+            raise HomeAssistantError(f"Grizzl-E Connect command failed: {err}") from err
+        await self.async_request_refresh()

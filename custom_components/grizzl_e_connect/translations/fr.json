@@ -21,7 +21,8 @@
       "invalid_auth": "Courriel ou mot de passe invalide.",
       "social_login": "Ce compte se connecte avec Google ou Apple et n'a pas de mot de passe. Crée un compte Grizzl-E Connect avec courriel et mot de passe, partage-lui la borne depuis l'application, puis utilise ce compte ici.",
       "cannot_connect": "Impossible de joindre les serveurs Grizzl-E Connect.",
-      "unknown": "Erreur inattendue, voir les journaux."
+      "unknown": "Erreur inattendue, voir les journaux.",
+      "not_verified": "L'adresse courriel de ce compte n'est pas encore vérifiée. Termine la vérification dans l'application Grizzl-E Connect, puis réessaie."
     },
     "abort": {
       "already_configured": "Ce compte est déjà configuré.",
@@ -31,7 +32,7 @@
   "entity": {
     "select": {
       "mode": {
-        "name": "Mode",
+        "name": "Mode{port}",
         "state": {
           "active": "Recharge",
           "schedule": "Planifié",
@@ -40,8 +41,28 @@
       }
     },
     "sensor": {
+      "station_status": {
+        "name": "Statut de la borne",
+        "state": {
+          "available": "Disponible",
+          "preparing": "Véhicule branché",
+          "charging": "En recharge",
+          "suspended_evse": "En pause (borne)",
+          "suspended_ev": "En pause (véhicule)",
+          "finishing": "Terminé",
+          "reserved": "Réservée",
+          "unavailable": "Indisponible",
+          "faulted": "En défaut"
+        }
+      },
+      "station_error_code": {
+        "name": "Code d'erreur de la borne"
+      },
+      "next_schedule": {
+        "name": "Prochaine recharge planifiée"
+      },
       "status": {
-        "name": "Statut",
+        "name": "Statut{port}",
         "state": {
           "available": "Disponible",
           "preparing": "Véhicule branché",
@@ -55,24 +76,196 @@
         }
       },
       "error_code": {
-        "name": "Code d'erreur"
+        "name": "Code d'erreur{port}"
+      },
+      "power": {
+        "name": "Puissance{port}"
+      },
+      "current": {
+        "name": "Courant{port}"
+      },
+      "voltage": {
+        "name": "Tension{port}"
+      },
+      "temperature": {
+        "name": "Température{port}"
       },
       "session_energy": {
-        "name": "Énergie de la session"
+        "name": "Énergie de la session{port}"
       },
-      "current_limit": {
-        "name": "Limite de courant"
+      "session_time": {
+        "name": "Durée de la session{port}"
       },
-      "next_schedule": {
-        "name": "Prochaine recharge planifiée"
+      "session_cost": {
+        "name": "Coût de la session{port}"
+      },
+      "session_start": {
+        "name": "Début de la session{port}"
       }
     },
     "binary_sensor": {
       "charging": {
-        "name": "En recharge"
+        "name": "En recharge{port}"
       },
       "car_connected": {
-        "name": "Véhicule branché"
+        "name": "Véhicule branché{port}"
+      },
+      "active_by_schedule": {
+        "name": "Horaire actif{port}"
+      }
+    },
+    "number": {
+      "current_limit": {
+        "name": "Limite de courant"
+      }
+    },
+    "switch": {
+      "schedule": {
+        "name": "Horaire {name}"
+      },
+      "rate_zone": {
+        "name": "Zone tarifaire {name}"
+      }
+    }
+  },
+  "services": {
+    "set_schedule": {
+      "name": "Définir un horaire",
+      "description": "Crée un horaire de recharge, ou modifie un horaire existant par son ID. Les champs omis gardent leur valeur. La borne suit les horaires actifs en mode Planifié.",
+      "fields": {
+        "device_id": {
+          "name": "Borne",
+          "description": "La borne Grizzl-E."
+        },
+        "schedule_id": {
+          "name": "ID de l'horaire",
+          "description": "ID de l'horaire (attribut schedule_id de son interrupteur). Laisser vide pour en créer un."
+        },
+        "name": {
+          "name": "Nom",
+          "description": "Nom affiché dans l'application."
+        },
+        "start": {
+          "name": "Début",
+          "description": "Heure de début, dans le fuseau horaire de la borne."
+        },
+        "end": {
+          "name": "Fin",
+          "description": "Heure de fin, dans le fuseau horaire de la borne."
+        },
+        "days": {
+          "name": "Jours",
+          "description": "Jours où la plage s'applique. Par défaut, tous les jours pour une nouvelle plage."
+        },
+        "all_day": {
+          "name": "Toute la journée",
+          "description": "S'applique toute la journée au lieu d'entre le début et la fin."
+        },
+        "current_limit": {
+          "name": "Limite de courant",
+          "description": "Courant maximal pendant cet horaire."
+        },
+        "connector": {
+          "name": "Connecteur",
+          "description": "0 pour tous les connecteurs, ou 1 et 2 pour les câbles d'une Duo."
+        }
+      }
+    },
+    "delete_schedule": {
+      "name": "Supprimer un horaire",
+      "description": "Supprime un horaire de recharge.",
+      "fields": {
+        "device_id": {
+          "name": "Borne",
+          "description": "La borne Grizzl-E."
+        },
+        "schedule_id": {
+          "name": "ID de l'horaire",
+          "description": "ID de l'horaire (attribut schedule_id de son interrupteur). Laisser vide pour en créer un."
+        }
+      }
+    },
+    "set_rate_zone": {
+      "name": "Définir une zone tarifaire",
+      "description": "Crée une zone tarifaire selon l'heure, ou modifie une zone existante par son ID. Les champs omis gardent leur valeur.",
+      "fields": {
+        "device_id": {
+          "name": "Borne",
+          "description": "La borne Grizzl-E."
+        },
+        "zone_id": {
+          "name": "ID de la zone tarifaire",
+          "description": "ID de la zone (attribut schedule_id de son interrupteur). Laisser vide pour en créer une."
+        },
+        "price": {
+          "name": "Prix",
+          "description": "Prix par kWh dans la devise de la borne."
+        },
+        "name": {
+          "name": "Nom",
+          "description": "Nom affiché dans l'application."
+        },
+        "start": {
+          "name": "Début",
+          "description": "Heure de début, dans le fuseau horaire de la borne."
+        },
+        "end": {
+          "name": "Fin",
+          "description": "Heure de fin, dans le fuseau horaire de la borne."
+        },
+        "days": {
+          "name": "Jours",
+          "description": "Jours où la plage s'applique. Par défaut, tous les jours pour une nouvelle plage."
+        },
+        "all_day": {
+          "name": "Toute la journée",
+          "description": "S'applique toute la journée au lieu d'entre le début et la fin."
+        },
+        "summer_price": {
+          "name": "Prix d'été",
+          "description": "Prix par kWh pendant l'été (selon les saisons configurées)."
+        }
+      }
+    },
+    "delete_rate_zone": {
+      "name": "Supprimer une zone tarifaire",
+      "description": "Supprime une zone tarifaire.",
+      "fields": {
+        "device_id": {
+          "name": "Borne",
+          "description": "La borne Grizzl-E."
+        },
+        "zone_id": {
+          "name": "ID de la zone tarifaire",
+          "description": "ID de la zone (attribut schedule_id de son interrupteur). Laisser vide pour en créer une."
+        }
+      }
+    },
+    "set_base_rate": {
+      "name": "Définir le tarif de base",
+      "description": "Définit le prix de base par kWh de la borne.",
+      "fields": {
+        "device_id": {
+          "name": "Borne",
+          "description": "La borne Grizzl-E."
+        },
+        "price": {
+          "name": "Prix",
+          "description": "Prix par kWh dans la devise de la borne."
+        }
+      }
+    }
+  },
+  "selector": {
+    "weekday": {
+      "options": {
+        "sunday": "Dimanche",
+        "monday": "Lundi",
+        "tuesday": "Mardi",
+        "wednesday": "Mercredi",
+        "thursday": "Jeudi",
+        "friday": "Vendredi",
+        "saturday": "Samedi"
       }
     }
   }

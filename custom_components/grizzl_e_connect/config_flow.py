@@ -17,9 +17,10 @@ from .api import (
     GrizzlEClient,
     GrizzlEConnectionError,
     GrizzlEError,
+    GrizzlENotVerifiedError,
     GrizzlESocialLoginError,
 )
-from .const import DOMAIN
+from .const import CONF_REFRESH_TOKEN, CONF_TOKEN, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -37,6 +38,8 @@ class GrizzlEConfigFlow(ConfigFlow, domain=DOMAIN):
 
     VERSION = 1
 
+    _tokens: dict[str, str | None] = {}
+
     async def _validate(self, email: str, password: str) -> dict[str, str]:
         """Try to log in and list stations. Return form errors."""
         client = GrizzlEClient(async_get_clientsession(self.hass), email, password)
@@ -45,6 +48,8 @@ class GrizzlEConfigFlow(ConfigFlow, domain=DOMAIN):
             await client.get_stations()
         except GrizzlESocialLoginError:
             return {"base": "social_login"}
+        except GrizzlENotVerifiedError:
+            return {"base": "not_verified"}
         except GrizzlEAuthError:
             return {"base": "invalid_auth"}
         except GrizzlEConnectionError:
@@ -52,6 +57,7 @@ class GrizzlEConfigFlow(ConfigFlow, domain=DOMAIN):
         except GrizzlEError:
             _LOGGER.exception("Unexpected API response")
             return {"base": "unknown"}
+        self._tokens = {CONF_TOKEN: client.token, CONF_REFRESH_TOKEN: client.refresh_token}
         return {}
 
     async def async_step_user(
@@ -67,7 +73,11 @@ class GrizzlEConfigFlow(ConfigFlow, domain=DOMAIN):
             if not errors:
                 return self.async_create_entry(
                     title=email,
-                    data={CONF_EMAIL: email, CONF_PASSWORD: user_input[CONF_PASSWORD]},
+                    data={
+                        CONF_EMAIL: email,
+                        CONF_PASSWORD: user_input[CONF_PASSWORD],
+                        **self._tokens,
+                    },
                 )
         return self.async_show_form(
             step_id="user",
@@ -93,7 +103,8 @@ class GrizzlEConfigFlow(ConfigFlow, domain=DOMAIN):
             )
             if not errors:
                 return self.async_update_reload_and_abort(
-                    entry, data_updates={CONF_PASSWORD: user_input[CONF_PASSWORD]}
+                    entry,
+                    data_updates={CONF_PASSWORD: user_input[CONF_PASSWORD], **self._tokens},
                 )
         return self.async_show_form(
             step_id="reauth_confirm",

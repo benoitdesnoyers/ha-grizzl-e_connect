@@ -17,6 +17,9 @@ from .coordinator import GrizzlEConfigEntry
 TO_REDACT = {
     CONF_EMAIL,
     CONF_PASSWORD,
+    "token",
+    "refresh_token",
+    "refreshToken",
     "email",
     "phone",
     "firstName",
