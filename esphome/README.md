@@ -5,20 +5,24 @@
 
 ## Ce que fait le bouton
 
-Le bouton lit trois entités de l'intégration Grizzl-E Connect (mode, statut,
-problème) et demande un changement de mode à Home Assistant
-(`select.select_option`). Toute la logique de la borne reste dans l'intégration.
+C'est un **bouton d'urgence** pour dépasser l'horaire : quand la borne est en
+**Planifié**, un appui (court ou long) lance une recharge immédiate, comme
+« Recharge » dans l'application. La borne revient d'elle-même à l'horaire à
+la fin de cette recharge.
 
-Réglages exposés dans Home Assistant (appareil « Bouton borne ») :
+Le bouton ne fait jamais rien d'autre : il n'arrête pas une recharge et ne
+change pas l'horaire.
 
-| Réglage | Effet |
+| Mode de la borne | Appui sur le bouton |
 | --- | --- |
-| Action du bouton | **Recharge ↔ Planifié** (défaut) ou **Recharge ↔ Arrêt** pour l'appui court |
-| Appui long = Arrêt | Un appui de 2 s met la borne en Arrêt (activé par défaut) |
-| Luminosité max | Plafond de luminosité de l'anneau (60 % par défaut) |
+| Planifié | Lance la recharge (flash blanc, puis vert) |
+| Recharge | Rien ; deux flashs verts pour confirmer qu'elle est déjà active |
+| Arrêt, défaut, inconnu | Rien ; flashs rouges |
 
-Ces réglages sont conservés au redémarrage. Tu peux changer d'idée sans
-reflasher.
+Le bouton lit trois entités de l'intégration Grizzl-E Connect (mode, statut,
+problème) et demande le mode « Recharge » à Home Assistant
+(`select.select_option`). Le seul réglage exposé dans Home Assistant est la
+**Luminosité max** de l'anneau (60 % par défaut).
 
 ## Installation
 

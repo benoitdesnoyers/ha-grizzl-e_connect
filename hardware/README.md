@@ -107,10 +107,13 @@ GPIO3 ── NO des 3 microrupteurs (en parallèle)
 
 | Couleur | État |
 | --- | --- |
-| Vert qui respire | En recharge |
-| Vert fixe | Recharge demandée (en attente du véhicule) |
-| Bleu | Planifié |
+| Vert qui respire | Recharge d'urgence en cours (lancée par le bouton ou l'application) |
+| Vert fixe | Recharge d'urgence demandée, en attente du véhicule |
+| Bleu qui respire | Recharge planifiée en cours |
+| Bleu fixe | Planifié, pas de recharge en ce moment |
 | Rouge faible | Arrêt |
 | Rouge clignotant | Borne en défaut ou indisponible |
 | Orange lent | Home Assistant injoignable |
 | Blanc clignotant | Commande envoyée, en attente de confirmation |
+| Deux flashs verts | Appui alors que la recharge d'urgence est déjà active |
+| Flashs rouges (après un appui) | Appui refusé : borne en Arrêt ou en défaut |

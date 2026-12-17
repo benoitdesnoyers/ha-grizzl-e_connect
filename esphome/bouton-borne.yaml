@@ -1,7 +1,12 @@
 # Bouton géant pour la borne Grizzl-E (ESP32-C3 Super Mini + anneau WS2812)
 #
+# Bouton d'urgence : quand la borne est en Planifié, un appui lance une recharge
+# immédiate (comme « Recharge » dans l'application). Il ne fait rien d'autre : il
+# n'arrête jamais une recharge et ne change pas l'horaire. La borne revient
+# d'elle-même à l'horaire à la fin de la recharge.
+#
 # Le bouton ne parle qu'à Home Assistant : il lit l'état exposé par
-# l'intégration grizzl_e_connect et demande un changement de mode.
+# l'intégration grizzl_e_connect et demande le mode « Recharge ».
 #
 # Avant le premier flash :
 #   1. Remplir secrets.yaml (voir secrets.example.yaml).
@@ -88,36 +93,8 @@ globals:
   - id: en_attente # une commande vient d'être envoyée
     type: bool
     initial_value: "false"
-  - id: mode_appui # 0 = Recharge <-> Planifié, 1 = Recharge <-> Arrêt
-    type: int
-    restore_value: true
-    initial_value: "0"
 
 # --- Réglages modifiables depuis Home Assistant -------------------------------
-
-select:
-  - platform: template
-    id: action_bouton
-    name: Action du bouton
-    icon: mdi:gesture-tap-button
-    entity_category: config
-    optimistic: true
-    restore_value: true
-    options:
-      - "Recharge ↔ Planifié"
-      - "Recharge ↔ Arrêt"
-    initial_option: "Recharge ↔ Planifié"
-    on_value:
-      - lambda: id(mode_appui) = i;
-
-switch:
-  - platform: template
-    id: appui_long_arret
-    name: Appui long = Arrêt
-    icon: mdi:timer-stop-outline
-    entity_category: config
-    optimistic: true
-    restore_mode: RESTORE_DEFAULT_ON
 
 number:
   - platform: template
@@ -175,30 +152,30 @@ binary_sensor:
     filters:
       - delayed_on: 20ms
       - delayed_off: 20ms
-    on_multi_click:
-      # Appui court
-      - timing:
-          - ON for at most 1s
-          - OFF for at least 0.1s
-        then:
-          - script.execute:
-              id: envoyer_mode
-              option: !lambda |-
-                const bool recharge = id(mode).state == "active";
-                if (id(mode_appui) == 1)
-                  return recharge ? std::string("inactive") : std::string("active");
-                return recharge ? std::string("schedule") : std::string("active");
-      # Appui long (2 s)
-      - timing:
-          - ON for at least 2s
-        then:
-          - if:
-              condition:
-                switch.is_on: appui_long_arret
-              then:
-                - script.execute:
-                    id: envoyer_mode
-                    option: inactive
+    # Un seul comportement, quelle que soit la durée de l'appui
+    on_press:
+      - if:
+          condition:
+            # En Planifié : lancer la recharge d'urgence
+            lambda: return id(mode).state == "schedule";
+          then:
+            - script.execute:
+                id: envoyer_mode
+                option: active
+          else:
+            - if:
+                condition:
+                  # Déjà en recharge d'urgence : simple confirmation
+                  lambda: return id(mode).state == "active";
+                then:
+                  - script.execute:
+                      id: signal
+                      effet: Confirmé
+                else:
+                  # Arrêt, défaut ou état inconnu : le bouton ne fait rien
+                  - script.execute:
+                      id: signal
+                      effet: Refusé
 
 # --- Anneau de DEL ------------------------------------------------------------
 
@@ -240,6 +217,26 @@ light:
             - state: false
               duration: 800ms
       - strobe:
+          name: Confirmé
+          colors:
+            - state: true
+              red: 0%
+              green: 100%
+              blue: 0%
+              duration: 120ms
+            - state: false
+              duration: 120ms
+      - strobe:
+          name: Refusé
+          colors:
+            - state: true
+              red: 100%
+              green: 0%
+              blue: 0%
+              duration: 300ms
+            - state: false
+              duration: 300ms
+      - strobe:
           name: Commande
           colors:
             - state: true
@@ -251,7 +248,7 @@ light:
               duration: 120ms
 
 script:
-  # Demande un mode à Home Assistant : active, schedule ou inactive
+  # Demande un mode à Home Assistant (ici toujours « active » = recharge)
   - id: envoyer_mode
     mode: restart
     parameters:
@@ -274,6 +271,20 @@ script:
       - globals.set:
           id: en_attente
           value: "false"
+      - script.execute: maj_anneau
+
+  # Bref signal (confirmation ou refus), puis retour à l'affichage normal
+  - id: signal
+    mode: restart
+    parameters:
+      effet: string
+    then:
+      - lambda: |-
+          auto call = id(anneau).turn_on();
+          call.set_brightness(id(luminosite_max).state / 100.0f);
+          call.set_effect(effet);
+          call.perform();
+      - delay: 1200ms
       - script.execute: maj_anneau
 
   # Couleur et effet selon l'état
@@ -300,8 +311,10 @@ script:
           } else if (id(probleme).state || s == "faulted" || s == "unavailable"
                      || m == "unavailable" || m == "unknown" || m.empty()) {
             couleur(1.0, 0.0, 0.0, 1.0, "Erreur");             // rouge : borne en défaut
+          } else if (s == "charging" && m == "active") {
+            couleur(0.0, 1.0, 0.0, 1.0, "Respiration");        // vert qui respire : recharge d'urgence
           } else if (s == "charging") {
-            couleur(0.0, 1.0, 0.0, 1.0, "Respiration");        // vert qui respire : recharge
+            couleur(0.0, 0.3, 1.0, 1.0, "Respiration");        // bleu qui respire : recharge planifiée
           } else if (m == "active") {
             couleur(0.0, 1.0, 0.0, 1.0, "None");               // vert fixe : recharge demandée
           } else if (m == "schedule") {
