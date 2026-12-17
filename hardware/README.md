@@ -45,18 +45,17 @@ dimensions des microrupteurs et de l'anneau de DEL.
 | 3 | Microrupteurs KW11 (20 × 10 × 6,4 mm) à levier | En parallèle |
 | 3 | Ressorts de compression, Ø ext. 6 mm, longueur libre ≈ 15 mm, légers (fil 0,4–0,5 mm) | Assortiment de petits ressorts. Autres tailles : ajuster `ressort_d_ext` / `ressort_l_libre` |
 | 1 | Bobine de TPU 95A naturel ou transparent | Pour la membrane (≈ 25 g). Variante : feuille de silicone translucide 0,5–1 mm découpée avec `gabarit-silicone.svg` |
-| 1 | Presse-étoupe M12 (câbles de 3 à 6,5 mm) | Entrée du câble des piles (trou déjà prévu dans le boîtier) |
+| 1 | Bouchon obturateur M12 × 1,5 étanche | Ferme le trou du presse-étoupe, devenu inutile. Variante : le presse-étoupe M12 serré sur un bout de tige pleine de 4 à 6 mm |
 | 9 | Inserts filetés M3 à chaud | 6 pour la collerette, 3 pour les poteaux |
 | 6 | Vis M3 × 10 à tête cylindrique | Collerette |
 | 3 | Vis M3 × 6 | Plateau |
 | 6 | Vis M2 × 8 + écrous | Microrupteurs |
 | 1 | Résistance 330 Ω | Ligne de données des DEL |
 | 1 | Condensateur 1000 µF 10 V | Du côté des piles, **avant** le transistor (voir Branchement) |
-| 3 | Piles AA **au lithium** (Energizer Ultimate Lithium L91) | Prévues pour −40 °C. Pas d'alcalines (perdent beaucoup au froid et coulent), pas de NiMH (tension trop basse) |
-| 1 | Boîtier pour 3 piles AA, avec couvercle et interrupteur | À l'extérieur du bouton, voir « Où mettre les piles » |
-| 1 | Petite boîte de jonction étanche (IP65), si le boîtier de piles ne l'est pas | Pour le boîtier de piles |
-| 1 | Câble à 2 conducteurs, Ø 3 à 6,5 mm | Des piles au bouton, par le presse-étoupe |
-| 1 | Diode Schottky 1N5817 | Protège les piles quand l'USB est branché |
+| 9 | Piles AAA **au lithium** (Energizer Ultimate Lithium L92) | Prévues pour −40 °C. Pas d'alcalines (perdent beaucoup au froid et coulent), pas de NiMH (tension trop basse) |
+| 3 | Boîtiers pour 3 piles AAA côte à côte, ouverts (sans couvercle) | **Au plus 48 × 37 mm et 12,5 mm de haut**, fils compris (14 mm sous le plateau). Mesure avant d'acheter |
+| 3 | Diodes Schottky 1N5817 | Une par boîtier de piles : met les 3 boîtiers en parallèle et protège les piles quand l'USB est branché |
+| — | Ruban adhésif double face mince (≤ 0,5 mm) ou colle chaude | Pour fixer les boîtiers de piles au fond |
 | 1 | MOSFET canal P « logic level » NDP6020P (TO-220) | Coupe l'anneau pendant le sommeil. Équivalents CMS : AO3401A ou SI2301 sur un adaptateur SOT-23 |
 | 1 | MOSFET canal N 2N7000 (TO-92) | Commande le NDP6020P |
 | 2 | Résistances 100 kΩ | Grille du NDP6020P, grille du 2N7000 |
@@ -69,18 +68,22 @@ dimensions des microrupteurs et de l'anneau de DEL.
 
 ## Branchement
 
-Le bouton fonctionne sur **3 piles AA au lithium**. L'ESP32 dort en sommeil
+Le bouton fonctionne sur **9 piles AAA au lithium** : 3 boîtiers de 3 piles
+en série, mis en parallèle par une diode chacun. L'ESP32 dort en sommeil
 profond ; un transistor coupe l'anneau pendant le sommeil, car ses 24 DEL
 consomment encore environ 15 mA même éteintes.
 
 ```
-Piles (+) ── interrupteur ── 1N5817 ──┬── broche 5V du Super Mini
-          (anode côté piles, bague    ├── (+) condensateur 1000 µF
-           côté ESP32)                ├── S (source) du NDP6020P
-                                      ├── 100 kΩ ── G (grille) du NDP6020P
-                                      └── 1 MΩ ──┬── GPIO0
-                                                 ├── 470 kΩ ── GND
-                                                 └── 100 nF ── GND
+Piles 1 (+) ── 1N5817 ──┐
+Piles 2 (+) ── 1N5817 ──┤  (anode côté piles, bague côté ESP32)
+Piles 3 (+) ── 1N5817 ──┤
+                        ├── broche 5V du Super Mini
+                        ├── (+) condensateur 1000 µF
+                        ├── S (source) du NDP6020P
+                        ├── 100 kΩ ── G (grille) du NDP6020P
+                        └── 1 MΩ ──┬── GPIO0
+                                   ├── 470 kΩ ── GND
+                                   └── 100 nF ── GND
 
 D (drain) du NDP6020P ── 5V de l'anneau WS2812
 G (grille) du NDP6020P ── D (drain) du 2N7000
@@ -92,8 +95,8 @@ GPIO4 ── 330 Ω ── DIN de l'anneau
 GPIO3 ──┬── NO des 3 microrupteurs (en parallèle)
         └── 10 kΩ ── broche 3V3
 
-Piles (−) ── GND commun : GND de l'ESP32, GND de l'anneau, (−) du
-             condensateur, COM des microrupteurs
+Piles 1, 2 et 3 (−) ── GND commun : GND de l'ESP32, GND de l'anneau, (−) du
+                       condensateur, COM des microrupteurs
 ```
 
 - **Brochage** (vérifie la fiche technique de tes pièces) : NDP6020P vu de
@@ -106,8 +109,11 @@ Piles (−) ── GND commun : GND de l'ESP32, GND de l'anneau, (−) du
 - Le condensateur de 1000 µF va **du côté des piles**, avant le transistor.
   Placé après, il se chargerait d'un coup à chaque allumage de l'anneau et
   ferait chuter la tension assez pour redémarrer l'ESP32.
-- La diode 1N5817 empêche l'USB de pousser du courant dans les piles. On
-  peut donc brancher l'USB pour flasher sans retirer les piles.
+- Les diodes 1N5817 empêchent un boîtier de piles de recharger un autre (on
+  ne recharge jamais des piles au lithium) et empêchent l'USB de pousser du
+  courant dans les piles. On peut donc brancher l'USB pour flasher sans
+  retirer les piles. Avec 2 boîtiers au lieu de 3, tout fonctionne aussi,
+  avec environ deux tiers de l'autonomie.
 - Piles neuves : environ 5,2 V après la diode, sous la limite de 5,3 V des
   WS2812. Le Super Mini fonctionne jusqu'à environ 3,5 V.
 - N'utilise pas GPIO2, 8 et 9 : ce sont des broches de démarrage. Seules
@@ -137,19 +143,26 @@ piles dureraient de 1 à 4 mois au lieu d'années.
 
 ### Où mettre les piles
 
-**Recommandé : dans un boîtier séparé**, sous le bouton et à l'abri, relié
-par un câble à 2 conducteurs qui entre par le presse-étoupe M12 déjà prévu
-dans le boîtier. On change les piles sans ouvrir le bouton ni toucher au
-joint, et **aucune pièce imprimée ne change**.
+Les piles sont **dans le bouton, sous le plateau**, sans aucun changement aux
+pièces imprimées. Il y a 14 mm de hauteur sous le plateau : les boîtiers de
+3 piles AAA (environ 12 mm) y passent, ceux de piles AA (environ 16 mm) non.
 
-Variante : dans le bouton, avec **3 piles AAA au lithium** (Energizer L92).
-Le boîtier de piles doit faire au plus 13 mm de haut pour passer sous le
-plateau (14 mm d'espace), et on le colle au fond avec du ruban double face.
-Les AAA ont environ 40 % de la capacité des AA, et il faut ouvrir le bouton
-pour les changer.
+![Gabarit des piles](apercus/gabarit-piles.png)
 
-Les piles AA ne passent pas sous le plateau : avec leur boîtier, elles font
-environ 16 mm de haut.
+Imprime `gabarit-piles.svg` **à 100 %** (vérifie la barre de 50 mm),
+découpe le cercle noir et pose-le au fond du boîtier, le « BAS » du côté du
+trou du presse-étoupe. Il place les 3 boîtiers de piles et la plaque à trous
+à environ 4 mm des poteaux, du berceau de l'ESP32, des vis murales, des
+pattes des microrupteurs (en rouge) et de l'écrou du presse-étoupe.
+
+- Fixe le boîtier au mur **avant** de coller les piles : les vis murales
+  restent dégagées, mais c'est plus simple.
+- Passe les fils entre les boîtiers, jamais par-dessus : il ne reste
+  qu'environ 1 mm sous le plateau.
+- Il n'y a pas d'interrupteur : mets les piles en dernier, juste avant de
+  refermer. L'anneau s'allume 2 s en vert si tout est connecté.
+- Pour changer les piles, il faut ouvrir le bouton (6 vis de la collerette)
+  et remettre la membrane bien à plat.
 
 ### Autonomie sur piles
 
@@ -159,8 +172,8 @@ environ 16 mm de haut.
 | Battement aux 12 h (environ 10 s connecté) | environ 0,5 mAh par jour |
 | Un appui (connexion + 30 s d'anneau) | environ 2 à 3 mAh |
 
-Avec environ 3000 mAh pour 3 AA au lithium, et quelques appuis par mois :
-**environ 1 à 3 ans**. L'écart vient surtout du régulateur du Super Mini,
+Avec environ 3600 mAh pour 3 boîtiers de 3 AAA au lithium (1200 mAh chacun),
+et quelques appuis par mois : **environ 1 à 5 ans**. L'écart vient surtout du régulateur du Super Mini,
 qui varie selon les lots. Pour connaître le vrai chiffre, mesure le courant
 en sommeil avec un multimètre en série avec les piles (calibre µA ou mA).
 Home Assistant avertit quand la tension passe sous 3,9 V, ou quand le
@@ -182,12 +195,13 @@ bouton ne donne plus de nouvelles depuis 25 h.
 4. Retire la DEL d'alimentation du Super Mini (voir plus haut), flashe-le
    une première fois par USB, puis câble-le dans son berceau au fond. Soude
    le transistor, la diode et les résistances sur la plaque à trous et
-   colle-la au fond. Fais entrer le câble des piles par le presse-étoupe,
-   branche-le, puis ajoute le gel de silice.
+   colle-la au fond. Colle les 3 boîtiers de piles selon le gabarit, ferme
+   le trou du presse-étoupe avec le bouchon M12, puis ajoute le gel de
+   silice. Les piles vont en dernier.
 5. Pose la membrane sur le rebord (pli vers le haut, trous alignés), le
    capuchon au centre, puis la collerette. Serre les 6 vis en étoile, sans écraser.
-6. Fixe le boîtier au mur, entrée du câble vers le bas, et le boîtier de
-   piles en dessous, à l'abri.
+6. Fixe le boîtier au mur, côté presse-étoupe vers le bas (fais-le avant
+   de coller les piles, à l'étape 4).
 
 ## Couleurs (configuration ESPHome `esphome/bouton-borne.yaml`)
 

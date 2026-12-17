@@ -109,7 +109,7 @@ automation:
           title: Bouton de la borne
           message: >-
             Piles faibles ({{ states('sensor.bouton_borne_tension_des_piles') }} V).
-            Remplace les 3 piles AA au lithium bientôt.
+            Remplace bientôt les 9 piles AAA au lithium (il faut ouvrir le bouton).
 
   - id: bouton_borne_silencieux
     alias: "Bouton borne : plus de nouvelles"
