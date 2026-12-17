@@ -70,7 +70,9 @@ class GrizzlEModeSelect(GrizzlEEntity, SelectEntity):
     async def async_select_option(self, option: str) -> None:
         mode = self._modes[option]
         try:
-            await self.coordinator.client.set_mode(self.station_id, mode)
+            # 0 on single-cable chargers; first cable (1) on a Duo
+            connector_id = 0 if len(self.station.connectors) <= 1 else 1
+            await self.coordinator.client.set_mode(self.station_id, mode, connector_id)
         except GrizzlEError as err:
             raise HomeAssistantError(f"Could not change the mode: {err}") from err
         # Show the new mode right away, then read the real state back

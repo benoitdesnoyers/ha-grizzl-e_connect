@@ -311,8 +311,12 @@ class GrizzlEClient:
             raise GrizzlEApiError(f"Unexpected station payload: {str(data)[:200]}")
         return GrizzlEStation.from_dict(data)
 
-    async def set_mode(self, station_id: str, mode: str, connector_id: int = 1) -> None:
-        """Change the station mode (e.g. Active / Inactive)."""
+    async def set_mode(self, station_id: str, mode: str, connector_id: int = 0) -> None:
+        """Change the mode: Active (charge now), Inactive (off), Schedule.
+
+        connector_id is 0 on single-cable chargers and 1..n for each cable of
+        a Duo (as the Android app does, per the mclare/grizzl_e-for-HA client).
+        """
         await self._request(
             "POST",
             f"/client/stations/{station_id}/mode",

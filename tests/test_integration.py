@@ -122,7 +122,7 @@ async def test_select_mode(hass: HomeAssistant, mock_client: AsyncMock) -> None:
         {"entity_id": "select.grizzl_e_grs123456_mode", "option": "schedule"},
         blocking=True,
     )
-    mock_client.set_mode.assert_awaited_once_with("abc123", "Schedule")
+    mock_client.set_mode.assert_awaited_once_with("abc123", "Schedule", 0)
 
 
 async def test_unknown_mode_is_learned(
@@ -143,7 +143,7 @@ async def test_unknown_mode_is_learned(
         {"entity_id": "select.grizzl_e_grs123456_mode", "option": "solaronly"},
         blocking=True,
     )
-    mock_client.set_mode.assert_awaited_once_with("abc123", "SolarOnly")
+    mock_client.set_mode.assert_awaited_once_with("abc123", "SolarOnly", 0)
 
 
 async def test_diagnostics_redacts_address(

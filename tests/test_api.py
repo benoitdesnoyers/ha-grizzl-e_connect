@@ -85,4 +85,4 @@ async def test_set_mode(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
     aioclient_mock.post(f"{API_BASE}/client/stations/abc123/mode", json={})
     client = GrizzlEClient(async_get_clientsession(hass), "a@b.c", "pw")
     await client.set_mode("abc123", "Inactive")
-    assert aioclient_mock.mock_calls[-1][2] == {"mode": "Inactive", "connectorId": 1}
+    assert aioclient_mock.mock_calls[-1][2] == {"mode": "Inactive", "connectorId": 0}
