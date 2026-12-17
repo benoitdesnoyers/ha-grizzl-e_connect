@@ -172,8 +172,8 @@ async def test_select_mode_single_cable(hass: HomeAssistant, mock_client: AsyncM
         {"entity_id": f"select.{DEV}_mode", "option": "schedule"},
         blocking=True,
     )
-    # connectorId 0 on a single-cable charger
-    mock_client.set_mode.assert_awaited_once_with("abc123", "Schedule", 0)
+    # connectorId 1 on a single-cable charger, like the app
+    mock_client.set_mode.assert_awaited_once_with("abc123", "Schedule", 1)
 
 
 async def test_charging_uses_manual_start(
@@ -208,7 +208,7 @@ async def test_unknown_mode_is_learned(hass: HomeAssistant, mock_client: AsyncMo
         {"entity_id": f"select.{DEV}_mode", "option": "solaronly"},
         blocking=True,
     )
-    mock_client.set_mode.assert_awaited_once_with("abc123", "SolarOnly", 0)
+    mock_client.set_mode.assert_awaited_once_with("abc123", "SolarOnly", 1)
 
 
 async def test_current_limit(hass: HomeAssistant, mock_client: AsyncMock) -> None:

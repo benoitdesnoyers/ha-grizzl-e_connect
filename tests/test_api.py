@@ -37,7 +37,7 @@ def test_parse_station() -> None:
     assert station.current_limit == 32
     assert station.min_current == 7
     assert station.zones[0]["name"] == "Hilo"
-    assert station.mode_connector_id(0) == 0
+    assert station.mode_connector_id(0) == 1
     charge = station.connectors[0].charge
     assert charge is not None
     assert (charge.power, charge.energy, charge.current) == (9.67, 33027, 39.96)
@@ -141,7 +141,7 @@ async def test_command_error_message(
 @pytest.mark.parametrize(
     ("call", "method", "path", "body"),
     [
-        (lambda c: c.set_mode("abc123", "Active"), "POST", "mode", {"mode": "Active", "connectorId": 0}),
+        (lambda c: c.set_mode("abc123", "Inactive"), "POST", "mode", {"mode": "Inactive", "connectorId": 1}),
         (lambda c: c.manual_start("abc123"), "POST", "manual-start", {"connectorId": 1}),
         (lambda c: c.set_current_limit("abc123", 24), "PUT", "currentLimit", {"value": 24}),
         (lambda c: c.reboot("abc123"), "POST", "reboot", {}),

@@ -79,12 +79,11 @@ class GrizzlEModeSelect(GrizzlEEntity, SelectEntity):
         assert self.connector_index is not None
         client = self.coordinator.client
         mode = self._modes[option]
+        connector_id = self.station.mode_connector_id(self.connector_index)
         if mode == MODE_ACTIVE:
-            # "Charging" in the app is a manual start (cable number, 1-based);
-            # mode Active alone is overridden by schedules.
-            command = client.manual_start(self.station_id, self.connector_index + 1)
+            # "Charging" in the app is a manual start; mode Active alone is
+            # overridden by schedules and the Club overnight offer.
+            command = client.manual_start(self.station_id, connector_id)
         else:
-            command = client.set_mode(
-                self.station_id, mode, self.station.mode_connector_id(self.connector_index)
-            )
+            command = client.set_mode(self.station_id, mode, connector_id)
         await self.coordinator.async_command(command)

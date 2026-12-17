@@ -214,8 +214,13 @@ class GrizzlEStation:
         return self.connectors[index] if 0 <= index < len(self.connectors) else None
 
     def mode_connector_id(self, index: int) -> int:
-        """connectorId for /mode: 0 on single-cable chargers, 1..n on a Duo."""
-        return 0 if len(self.connectors) <= 1 else index + 1
+        """connectorId for commands: the 1-based cable number.
+
+        The iOS app v1.7.3 sends 1 on a single-cable charger, for /mode and
+        /manual-start alike (mclare/grizzl_e-for-HA used 0, untested on a
+        real single-cable charger).
+        """
+        return index + 1
 
     def zone(self, zone_id: str) -> dict[str, Any] | None:
         return next((z for z in self.zones if z.get("_id") == zone_id), None)
@@ -378,11 +383,8 @@ class GrizzlEClient:
             if isinstance(s, dict) and (s.get("id") or s.get("_id"))
         ]
 
-    async def set_mode(self, station_id: str, mode: str, connector_id: int = 0) -> None:
-        """Active (charge now), Inactive (off) or Schedule.
-
-        connector_id is 0 on single-cable chargers and 1..n on a Duo.
-        """
+    async def set_mode(self, station_id: str, mode: str, connector_id: int = 1) -> None:
+        """Active, Inactive (off) or Schedule. connector_id is the cable number."""
         await self.request(
             "POST",
             f"/client/stations/{station_id}/mode",
