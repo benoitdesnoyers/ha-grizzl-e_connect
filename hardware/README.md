@@ -39,27 +39,31 @@ dimensions des microrupteurs et de l'anneau de DEL.
 | 3 | Microrupteurs KW11 (20 × 10 × 6,4 mm) à levier | En parallèle |
 | 3 | Ressorts de compression, Ø ext. 6 mm, longueur libre ≈ 15 mm, légers (fil 0,4–0,5 mm) | Assortiment de petits ressorts. Autres tailles : ajuster `ressort_d_ext` / `ressort_l_libre` |
 | 1 | Feuille de silicone **translucide** 0,5–1 mm, au moins 190 × 190 mm | Découper avec `gabarit-silicone.svg` (imprimer à 100 %) |
-| 1 | Presse-étoupe M12 (PG7) | Pour le câble d'alimentation |
+| 1 | Traversée USB-C étanche (IP67) **ou** presse-étoupe M20 | Entrée du câble USB-C. **À choisir** : le trou du boîtier (`d_presse_etoupe`, M12 pour l'instant) sera ajusté à la pièce |
 | 9 | Inserts filetés M3 à chaud | 6 pour la collerette, 3 pour les poteaux |
 | 6 | Vis M3 × 10 à tête cylindrique | Collerette |
 | 3 | Vis M3 × 6 | Plateau |
 | 6 | Vis M2 × 8 + écrous | Microrupteurs |
 | 1 | Résistance 330 Ω | Ligne de données des DEL |
 | 1 | Condensateur 1000 µF 10 V | Sur le 5 V, près de l'anneau |
-| 1 | Alimentation 5 V 2 A | Câble à 2 fils à travers le presse-étoupe |
+| 1 | Chargeur USB 5 V, 2 A ou plus | Branché sur une prise, à l'abri |
+| 1 | Câble USB-C assez long jusqu'au bouton | Connecteur coudé conseillé du côté de l'ESP32 |
 | 2 | Vis murales 4 mm (#8) | Trous fraisés dans le fond, entraxe 100 mm (vertical) |
 | 1 | Sachet de gel de silice | Contre la condensation |
 
 ## Branchement
 
+L'ESP32 est alimenté par sa prise **USB-C**. L'anneau prend son 5 V sur la
+broche **5V** du Super Mini, qui est reliée directement au 5 V de l'USB.
+
 ```
-Alimentation 5 V (+) ──┬── 5V  (ESP32-C3 Super Mini)
-                       ├── 5V  (anneau WS2812)
-                       └── (+) condensateur 1000 µF
-Alimentation 5 V (−) ──┬── GND (ESP32)
-                       ├── GND (anneau)
-                       ├── (−) condensateur
-                       └── COM des 3 microrupteurs
+Chargeur USB 5 V ══ câble USB-C ══> prise USB-C de l'ESP32-C3 Super Mini
+
+Broche 5V  (ESP32) ──┬── 5V de l'anneau WS2812
+                     └── (+) condensateur 1000 µF
+Broche GND (ESP32) ──┬── GND de l'anneau
+                     ├── (−) condensateur
+                     └── COM des 3 microrupteurs
 GPIO4 ── 330 Ω ── DIN de l'anneau
 GPIO3 ── NO des 3 microrupteurs (en parallèle)
 ```
@@ -67,8 +71,11 @@ GPIO3 ── NO des 3 microrupteurs (en parallèle)
 - N'utilise pas GPIO2, 8 et 9 : ce sont des broches de démarrage.
 - Les WS2812 acceptent presque toujours un signal de 3,3 V. Si l'anneau
   scintille, ajoute un convertisseur de niveau (74AHCT125).
-- Flashe l'ESP32 par USB **avant** de brancher l'alimentation 5 V ; les mises
-  à jour suivantes se font par Wi-Fi.
+- Tout le courant de l'anneau passe par la carte : garde la « Luminosité
+  max » à 60 % ou moins (environ 0,3 à 0,5 A en vert ou en bleu, moins de
+  1 A pour le bref flash blanc).
+- Le premier flash se fait par le même câble USB-C, sur un ordinateur ; les
+  mises à jour suivantes se font par Wi-Fi.
 
 ## Montage
 
@@ -83,11 +90,12 @@ GPIO3 ── NO des 3 microrupteurs (en parallèle)
    enfonce la règle d'environ 1,5 mm, avant la butée à 2,5 mm. Le capuchon de
    Ø140 pèse environ 60 g : choisis des ressorts un peu plus fermes si le
    retour est mou.
-4. Câble l'ESP32 dans son berceau au fond, passe le câble d'alimentation par
-   le presse-étoupe, ajoute le gel de silice.
+4. Câble l'ESP32 dans son berceau au fond (prise USB-C vers l'ouverture du
+   berceau), fais entrer le câble USB-C par la traversée ou le presse-étoupe,
+   branche-le, puis ajoute le gel de silice.
 5. Pose la feuille de silicone sur le rebord (trous alignés), le capuchon
    au centre, puis la collerette. Serre les 6 vis en étoile, sans écraser.
-6. Fixe le boîtier au mur, presse-étoupe vers le bas.
+6. Fixe le boîtier au mur, entrée du câble vers le bas.
 
 ## Couleurs (configuration ESPHome `esphome/bouton-borne.yaml`)
 
