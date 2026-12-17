@@ -53,12 +53,12 @@ dimensions des microrupteurs et de l'anneau de DEL.
 | 1 | Résistance 330 Ω | Ligne de données des DEL |
 | 1 | Condensateur 1000 µF 10 V | Du côté des piles, **avant** le transistor (voir Branchement) |
 | 3 | Piles AAA **au lithium** (Energizer Ultimate Lithium L92) | Prévues pour −40 °C. Pas d'alcalines (perdent beaucoup au froid et coulent), pas de NiMH (tension trop basse) |
-| 1 | Boîtier pour 3 piles AAA côte à côte, ouvert (sans couvercle) | **Au plus 48 × 37 mm et 12,5 mm de haut**, fils compris (14 mm sous le plateau). Mesure avant d'acheter |
-| 1 | Diode Schottky 1N5817 | Protège les piles quand l'USB est branché |
-| — | Ruban adhésif double face mince (≤ 0,5 mm) ou colle chaude | Pour fixer les boîtiers de piles au fond |
-| 1 | MOSFET canal P « logic level » NDP6020P (TO-220) | Coupe l'anneau pendant le sommeil. Équivalents CMS : AO3401A ou SI2301 sur un adaptateur SOT-23 |
-| 1 | MOSFET canal N 2N7000 (TO-92) | Commande le NDP6020P |
-| 2 | Résistances 100 kΩ | Grille du NDP6020P, grille du 2N7000 |
+| 1 | Boîtier pour 3 piles AAA côte à côte, ouvert (sans couvercle) | **Au plus 52 × 37 mm et 13 mm de haut**, fils compris (14 mm sous le plateau). Par exemple Pololu n° 1144 (52 × 37 × 13 mm). Mesure avant d'acheter |
+| 1 | Diode Schottky 1N5819 (ou 1N5817) | Protège les piles quand l'USB est branché |
+| — | Colle chaude | Pour fixer le boîtier de piles par les côtés (pas de ruban dessous : il ne reste que 1 mm) |
+| 1 | MOSFET canal P FQP27P06 (TO-220) | Coupe l'anneau pendant le sommeil. NDP6020P (« logic level », plus de marge quand les piles faiblissent) si tu le trouves |
+| 1 | MOSFET canal N 2N7000 (TO-92) | Commande le FQP27P06 |
+| 2 | Résistances 100 kΩ | Grille du FQP27P06, grille du 2N7000 |
 | 1 | Résistance 1 MΩ et 1 résistance 470 kΩ | Diviseur pour mesurer les piles |
 | 1 | Condensateur céramique 100 nF | Sur la mesure des piles |
 | 1 | Résistance 10 kΩ | Rappel au 3,3 V du bouton (fiabilise le réveil) |
@@ -73,18 +73,18 @@ profond ; un transistor coupe l'anneau pendant le sommeil, car ses 24 DEL
 consomment encore environ 15 mA même éteintes.
 
 ```
-Piles (+) ── 1N5817 ────┬── broche 5V du Super Mini
+Piles (+) ── 1N5819 ────┬── broche 5V du Super Mini
   (anode côté piles,    │
    bague côté ESP32)    │
                         ├── (+) condensateur 1000 µF
-                        ├── S (source) du NDP6020P
-                        ├── 100 kΩ ── G (grille) du NDP6020P
+                        ├── S (source) du FQP27P06
+                        ├── 100 kΩ ── G (grille) du FQP27P06
                         └── 1 MΩ ──┬── GPIO0
                                    ├── 470 kΩ ── GND
                                    └── 100 nF ── GND
 
-D (drain) du NDP6020P ── 5V de l'anneau WS2812
-G (grille) du NDP6020P ── D (drain) du 2N7000
+D (drain) du FQP27P06 ── 5V de l'anneau WS2812
+G (grille) du FQP27P06 ── D (drain) du 2N7000
 S (source) du 2N7000 ── GND
 GPIO1 ──┬── G (grille) du 2N7000
         └── 100 kΩ ── GND
@@ -97,9 +97,12 @@ Piles (−) ── GND commun : GND de l'ESP32, GND de l'anneau, (−) du
              condensateur, COM des microrupteurs
 ```
 
-- **Brochage** (vérifie la fiche technique de tes pièces) : NDP6020P vu de
+- Le FQP27P06 n'est pas « logic level » : il conduit bien avec des piles
+  neuves (environ 5 V sur sa grille), moins bien quand elles faiblissent.
+  Si l'anneau pâlit, c'est un signe de piles usées.
+- **Brochage** (vérifie la fiche technique de tes pièces) : FQP27P06 vu de
   face, pattes vers le bas : G, D, S. 2N7000, face plate vers toi : S, G, D.
-- Fonctionnement : GPIO1 à 1 → le 2N7000 conduit → la grille du NDP6020P est
+- Fonctionnement : GPIO1 à 1 → le 2N7000 conduit → la grille du FQP27P06 est
   tirée à GND → l'anneau est alimenté. En sommeil, GPIO1 flotte, la
   résistance de 100 kΩ garde le 2N7000 bloqué et l'anneau est coupé.
 - Le transistor coupe le **+** de l'anneau et non son GND : un anneau dont
@@ -107,7 +110,7 @@ Piles (−) ── GND commun : GND de l'ESP32, GND de l'anneau, (−) du
 - Le condensateur de 1000 µF va **du côté des piles**, avant le transistor.
   Placé après, il se chargerait d'un coup à chaque allumage de l'anneau et
   ferait chuter la tension assez pour redémarrer l'ESP32.
-- La diode 1N5817 empêche l'USB de pousser du courant dans les piles. On
+- La diode 1N5819 empêche l'USB de pousser du courant dans les piles. On
   peut donc brancher l'USB pour flasher sans retirer les piles.
 - Pour plus d'autonomie, un 2e boîtier de 3 AAA se branche en parallèle,
   **avec sa propre diode** (deux piles au lithium ne doivent jamais se
