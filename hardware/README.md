@@ -45,7 +45,7 @@ dimensions des microrupteurs et de l'anneau de DEL.
 | 3 | Microrupteurs KW11 (20 × 10 × 6,4 mm) à levier | En parallèle |
 | 3 | Ressorts de compression, Ø ext. 6 mm, longueur libre ≈ 15 mm, légers (fil 0,4–0,5 mm) | Assortiment de petits ressorts. Autres tailles : ajuster `ressort_d_ext` / `ressort_l_libre` |
 | 1 | Bobine de TPU 95A naturel ou transparent | Pour la membrane (≈ 25 g). Variante : feuille de silicone translucide 0,5–1 mm découpée avec `gabarit-silicone.svg` |
-| 1 | Bouchon obturateur M12 × 1,5 étanche | Ferme le trou du presse-étoupe, devenu inutile. Variante : le presse-étoupe M12 serré sur un bout de tige pleine de 4 à 6 mm |
+| — | Silicone ou colle chaude | Bouche le trou du presse-étoupe, devenu inutile |
 | 9 | Inserts filetés M3 à chaud | 6 pour la collerette, 3 pour les poteaux |
 | 6 | Vis M3 × 10 à tête cylindrique | Collerette |
 | 3 | Vis M3 × 6 | Plateau |
@@ -62,7 +62,6 @@ dimensions des microrupteurs et de l'anneau de DEL.
 | 1 | Résistance 1 MΩ et 1 résistance 470 kΩ | Diviseur pour mesurer les piles |
 | 1 | Condensateur céramique 100 nF | Sur la mesure des piles |
 | 1 | Résistance 10 kΩ | Rappel au 3,3 V du bouton (fiabilise le réveil) |
-| 1 | Petit morceau de plaque à trous (≈ 30 × 40 mm) | Pour le transistor et les résistances |
 | 2 | Vis murales 4 mm (#8) | Trous fraisés dans le fond, entraxe 100 mm (vertical) |
 | 1 | Sachet de gel de silice | Contre la condensation |
 
@@ -153,7 +152,7 @@ pièces imprimées. Il y a 14 mm de hauteur sous le plateau : un boîtier de
 Imprime `gabarit-piles.svg` **à 100 %** (vérifie la barre de 50 mm),
 découpe le cercle noir et pose-le au fond du boîtier, le « BAS » du côté du
 trou du presse-étoupe. Il place le boîtier de piles (et la place d'un 2e,
-facultatif) et la plaque à trous
+facultatif) et la zone des transistors (« Plaque »)
 à environ 4 mm des poteaux, du berceau de l'ESP32, des vis murales, des
 pattes des microrupteurs (en rouge) et de l'écrou du presse-étoupe.
 
@@ -198,10 +197,12 @@ bouton ne donne plus de nouvelles depuis 25 h.
    retour est mou.
 4. Retire la DEL d'alimentation du Super Mini (voir plus haut), flashe-le
    une première fois par USB, puis câble-le dans son berceau au fond. Soude
-   le transistor, la diode et les résistances sur la plaque à trous et
-   colle-la au fond. Colle le boîtier de piles selon le gabarit, ferme
-   le trou du presse-étoupe avec le bouchon M12, puis ajoute le gel de
-   silice. Les piles vont en dernier.
+   les transistors, la diode et les résistances directement sur les fils
+   (« en l'air »), isole chaque soudure avec de la gaine thermorétractable,
+   et colle le tout au fond, dans la zone « Plaque » du gabarit. Colle le
+   boîtier de piles selon le gabarit, bouche le trou du presse-étoupe au
+   silicone ou à la colle chaude, puis ajoute le gel de silice. Les piles
+   vont en dernier.
 5. Pose la membrane sur le rebord (pli vers le haut, trous alignés), le
    capuchon au centre, puis la collerette. Serre les 6 vis en étoile, sans écraser.
 6. Fixe le boîtier au mur, côté presse-étoupe vers le bas (fais-le avant
