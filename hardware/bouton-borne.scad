@@ -8,7 +8,8 @@
 //   "collerette": serre la feuille de silicone et retient le capuchon (ASA / PETG)
 //   "capuchon"  : la partie qu'on appuie, translucide                 (PETG blanc/naturel)
 //   "pastille"  : coiffe de ressort, à imprimer en 3 exemplaires     (PETG)
-//   "gabarit"   : gabarit 2D de la feuille de silicone (export SVG/DXF)
+//   "membrane"  : membrane étanche à imprimer en TPU naturel (remplace la feuille de silicone)
+//   "gabarit"   : gabarit 2D pour découper une feuille de silicone (export SVG/DXF)
 //   "assemblage": vue éclatée (ne pas imprimer)
 //
 // Empilement : boîtier ← plateau (vissé sur 3 poteaux) ; feuille de silicone posée
@@ -39,7 +40,12 @@ jeu        = 0.4;   // jeu entre pièces mobiles
 
 /* [Collerette] */
 h_collerette = 6.5; // hauteur totale
-ep_feuille   = 1;   // épaisseur de la feuille de silicone
+ep_feuille   = 0.8; // épaisseur de la membrane (TPU) ou de la feuille de silicone
+
+/* [Membrane TPU] */
+pli_h   = 2.4;      // hauteur du pli circulaire (doit rester < h_serrage)
+pli_l   = 5;        // largeur du pli à la base
+pli_ep  = 1.1;      // épaisseur horizontale des flancs du pli (≈ 0,8 mm perpendiculaire)
 
 /* [Plateau et microrupteurs] */
 h_poteaux  = 14;    // espace sous le plateau (ESP32, fils)
@@ -239,6 +245,26 @@ module pastille() {
     }
 }
 
+// --- Membrane TPU ---------------------------------------------------------------
+// Disque plat avec un pli circulaire (profil en « Ω ») dans la zone libre, entre la
+// bride du capuchon et le bord serré. Le pli se déforme quand on appuie : le TPU n'a
+// pas besoin de s'étirer. Imprimer à plat, pli vers le haut (vers le capuchon).
+
+module membrane() {
+    r_pli = (r_bride + jeu + r_int) / 2;
+    difference() {
+        union() {
+            linear_extrude(ep_feuille) gabarit();
+            rotate_extrude($fn = 256) translate([r_pli, 0])
+                polygon([[-pli_l / 2, 0], [0, pli_h], [pli_l / 2, 0]]);
+        }
+        // Creux sous le pli (traverse le fond : le pli est une vraie ondulation)
+        rotate_extrude($fn = 256) translate([r_pli, 0])
+            polygon([[-pli_l / 2 + pli_ep, -1], [-pli_l / 2 + pli_ep, 0],
+                     [0, pli_h - pli_ep], [pli_l / 2 - pli_ep, 0], [pli_l / 2 - pli_ep, -1]]);
+    }
+}
+
 // --- Gabarit de la feuille de silicone ----------------------------------------
 
 module gabarit() {
@@ -275,8 +301,7 @@ module assemblage(eclate = 25) {
     }
     for (a = angles_ressorts) rotate(a) translate([r_micro, 0, z_dessous_pastille + eclate * 0.8])
         color("orange") pastille();
-    color("lightblue", 0.5) translate([0, 0, h_boitier + eclate * 0.8])
-        linear_extrude(ep_feuille) gabarit();
+    color("lightblue", 0.6) translate([0, 0, h_boitier + eclate * 0.8]) membrane();
     color("white", 0.85) translate([0, 0, h_boitier + ep_feuille + eclate * 1.6]) capuchon();
     color("dimgray") translate([0, 0, h_boitier + ep_feuille + eclate * 2.6]) collerette();
 }
@@ -288,6 +313,7 @@ else if (piece == "plateau") plateau();
 else if (piece == "collerette") rotate([180, 0, 0]) translate([0, 0, -h_collerette]) collerette();
 else if (piece == "capuchon") rotate([180, 0, 0]) translate([0, 0, -h_bouton]) capuchon();
 else if (piece == "pastille") rotate([180, 0, 0]) translate([0, 0, -pastille_ep]) pastille();
+else if (piece == "membrane") membrane();
 else if (piece == "gabarit") gabarit();
 else if (piece == "assemblage") assemblage();
 else if (piece == "monte") assemblage(0);

@@ -2,9 +2,10 @@
 
 Bouton de Ø186 mm × 60 mm d'épaisseur (partie qu'on appuie : Ø140 mm),
 imprimé en 3D, prévu pour l'extérieur à l'abri (sous un avant-toit). Toutes
-les pièces entrent sur un plateau de 220 × 220 mm (Creality K1 SE). Une feuille de silicone
-translucide, serrée entre le boîtier et la collerette, rend l'intérieur
-étanche ; le capuchon appuie à travers la feuille sur trois microrupteurs.
+les pièces entrent sur un plateau de 220 × 220 mm (Creality K1 SE). Une membrane
+en TPU translucide, serrée entre le boîtier et la collerette, rend l'intérieur
+étanche ; le capuchon appuie à travers la membrane sur trois microrupteurs.
+Un pli circulaire dans la membrane lui permet de descendre sans s'étirer.
 Trois ressorts guidés le font remonter, et leurs tiges limitent la course
 à 2,5 mm pour protéger les leviers.
 
@@ -19,12 +20,17 @@ Trois ressorts guidés le font remonter, et leurs tiges limitent la course
 | Plateau | `stl/plateau.stl` | PETG | À plat |
 | Collerette | `stl/collerette.stl` | PETG | Déjà retournée (dessus sur le plateau) |
 | Capuchon | `stl/capuchon.stl` | **PETG blanc ou naturel** | Déjà retourné (dessus sur le plateau) |
-| Pastilles de ressort (× 3) | `stl/pastille.stl` | PETG | Déjà retournée |
+| Pastilles de ressort (× 3) | `stl/pastille.stl` | PETG ou PLA | Déjà retournée |
+| Membrane | `stl/membrane.stl` | **TPU 95A naturel/transparent** | À plat, pli vers le haut |
 
 Sur une imprimante ouverte comme le K1 SE, préfère le PETG à l'ASA : les
 grandes pièces en ASA gondolent sans enceinte fermée. Aucun support n'est nécessaire : les surfaces sous la collerette et sous la
 bride du capuchon sont à 45°. Pour le capuchon, imprime la paroi en plein
 (6 périmètres à 0,4 mm) : la lumière sera plus uniforme.
+
+Membrane en TPU : couches de 0,2 mm, remplissage 100 %, vitesse lente
+(20–30 mm/s), rétraction faible ou désactivée, sans bordure. Le pli doit
+être vers le haut, du côté du capuchon.
 
 Tout est paramétrique dans `bouton-borne.scad` (OpenSCAD) : diamètres,
 hauteurs, entrée du câble (`entree_cable = "dessous"` ou `"arriere"`),
@@ -38,7 +44,7 @@ dimensions des microrupteurs et de l'anneau de DEL.
 | 1 | Anneau WS2812B 24 DEL, Ø86 mm ext. / Ø72 mm int. | Anneau générique. Pour un autre anneau, ajuster `anneau_r_ext` / `anneau_r_int` et `nombre_del` dans ESPHome |
 | 3 | Microrupteurs KW11 (20 × 10 × 6,4 mm) à levier | En parallèle |
 | 3 | Ressorts de compression, Ø ext. 6 mm, longueur libre ≈ 15 mm, légers (fil 0,4–0,5 mm) | Assortiment de petits ressorts. Autres tailles : ajuster `ressort_d_ext` / `ressort_l_libre` |
-| 1 | Feuille de silicone **translucide** 0,5–1 mm, au moins 190 × 190 mm | Découper avec `gabarit-silicone.svg` (imprimer à 100 %) |
+| 1 | Bobine de TPU 95A naturel ou transparent | Pour la membrane (≈ 25 g). Variante : feuille de silicone translucide 0,5–1 mm découpée avec `gabarit-silicone.svg` |
 | 1 | Traversée USB-C étanche (IP67) **ou** presse-étoupe M20 | Entrée du câble USB-C. **À choisir** : le trou du boîtier (`d_presse_etoupe`, M12 pour l'instant) sera ajusté à la pièce |
 | 9 | Inserts filetés M3 à chaud | 6 pour la collerette, 3 pour les poteaux |
 | 6 | Vis M3 × 10 à tête cylindrique | Collerette |
@@ -93,8 +99,8 @@ GPIO3 ── NO des 3 microrupteurs (en parallèle)
 4. Câble l'ESP32 dans son berceau au fond (prise USB-C vers l'ouverture du
    berceau), fais entrer le câble USB-C par la traversée ou le presse-étoupe,
    branche-le, puis ajoute le gel de silice.
-5. Pose la feuille de silicone sur le rebord (trous alignés), le capuchon
-   au centre, puis la collerette. Serre les 6 vis en étoile, sans écraser.
+5. Pose la membrane sur le rebord (pli vers le haut, trous alignés), le
+   capuchon au centre, puis la collerette. Serre les 6 vis en étoile, sans écraser.
 6. Fixe le boîtier au mur, entrée du câble vers le bas.
 
 ## Couleurs (configuration ESPHome `esphome/bouton-borne.yaml`)
