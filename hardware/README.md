@@ -105,7 +105,7 @@ GPIO3 ── NO des 3 microrupteurs (en parallèle)
 
 ## Couleurs (configuration ESPHome `esphome/bouton-borne.yaml`)
 
-Au repos, l'anneau est éteint. Il s'allume 30 s après un appui (le compteur
+Au repos, l'anneau est éteint. Un appui l'allume pendant 30 s (le compteur
 repart à chaque changement d'état de la borne).
 
 | Couleur | État |
