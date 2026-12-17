@@ -125,6 +125,9 @@
       },
       "rate_zone": {
         "name": "Rate zone {name}"
+      },
+      "overnight_offer": {
+        "name": "Overnight offer"
       }
     }
   },

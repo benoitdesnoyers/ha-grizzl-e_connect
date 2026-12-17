@@ -219,6 +219,42 @@ async def test_schedule_switch(hass: HomeAssistant, mock_client: AsyncMock) -> N
     assert hass.states.get(f"switch.{DEV}_schedule_hilo") is None
 
 
+async def test_overnight_offer_overrides_schedules(
+    hass: HomeAssistant, mock_client: AsyncMock
+) -> None:
+    raw = copy.deepcopy(STATION_RAW)
+    raw["pricesByZone"].append(
+        {
+            "_id": "overnightOffer",
+            "isSchedule": True,
+            "scheduleEnabled": True,
+            "overnightOffer": True,
+            "validFrom": "2020-01-01T05:00:00.000Z",
+            "validTo": "2099-01-01T05:00:00.000Z",
+            "days": [],
+            "allDay": False,
+            "startHours": 23,
+            "startMinutes": 0,
+            "endHours": 4,
+            "endMinutes": 0,
+        }
+    )
+    mock_client.get_stations.return_value = [GrizzlEStation.from_dict(raw)]
+    await _setup(hass)
+
+    hilo = hass.states.get(f"switch.{DEV}_schedule_hilo")
+    assert hilo.state == "off"
+    assert hilo.attributes["enabled_in_cloud"] is True
+    assert hilo.attributes["ignored_by_overnight_offer"] is True
+    assert _state(hass, f"switch.{DEV}_overnight_offer") == "on"
+
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            "switch", "turn_on", {"entity_id": f"switch.{DEV}_schedule_hilo"}, blocking=True
+        )
+    mock_client.enable_schedule.assert_not_called()
+
+
 async def test_command_error_is_shown(hass: HomeAssistant, mock_client: AsyncMock) -> None:
     from custom_components.grizzl_e_connect.api import GrizzlEApiError
 

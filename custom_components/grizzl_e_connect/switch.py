@@ -13,14 +13,35 @@ from typing import Any
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.util import dt as dt_util
+
+from .api import GrizzlEStation
 
 from .const import DOMAIN, WEEKDAYS
 from .coordinator import GrizzlEConfigEntry, GrizzlECoordinator
 from .entity import GrizzlEEntity
 
 PARALLEL_UPDATES = 1
+
+
+def overnight_offer_active(station: GrizzlEStation) -> bool:
+    """True while an enabled Club overnight offer is in its validity period.
+
+    While it is, the cloud ignores every other schedule (the app shows them
+    as off even though their scheduleEnabled flag stays true).
+    """
+    now = dt_util.utcnow()
+    for zone in station.zones:
+        if not zone.get("overnightOffer") or not zone.get("scheduleEnabled"):
+            continue
+        valid_from = dt_util.parse_datetime(zone.get("validFrom") or "")
+        valid_to = dt_util.parse_datetime(zone.get("validTo") or "")
+        if (valid_from is None or valid_from <= now) and (valid_to is None or now < valid_to):
+            return True
+    return False
 
 
 def _unique_id(station_id: str, zone_id: str) -> str:
@@ -83,11 +104,13 @@ class GrizzlEScheduleSwitch(GrizzlEEntity, SwitchEntity):
         super().__init__(coordinator, station_id, f"schedule_{zone_id}")
         self.zone_id = zone_id
         zone = self.zone or {}
-        self._attr_translation_key = "schedule" if zone.get("isSchedule") else "rate_zone"
-        name = zone.get("name") or (
-            "Overnight offer" if zone.get("overnightOffer") else zone_id
-        )
-        self._attr_translation_placeholders = {"name": str(name)}
+        if zone.get("overnightOffer"):
+            self._attr_translation_key = "overnight_offer"
+        elif zone.get("isSchedule"):
+            self._attr_translation_key = "schedule"
+        else:
+            self._attr_translation_key = "rate_zone"
+        self._attr_translation_placeholders = {"name": str(zone.get("name") or zone_id)}
 
     @property
     def zone(self) -> dict[str, Any] | None:
@@ -100,9 +123,18 @@ class GrizzlEScheduleSwitch(GrizzlEEntity, SwitchEntity):
         return super().available and self.zone is not None
 
     @property
+    def _ignored(self) -> bool:
+        """Overridden by an active overnight offer."""
+        zone = self.zone or {}
+        return not zone.get("overnightOffer") and overnight_offer_active(self.station)
+
+    @property
     def is_on(self) -> bool | None:
         zone = self.zone
-        return bool(zone.get("scheduleEnabled")) if zone else None
+        if zone is None:
+            return None
+        # Same as the app: ignored schedules show as off
+        return bool(zone.get("scheduleEnabled")) and not self._ignored
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
@@ -117,6 +149,8 @@ class GrizzlEScheduleSwitch(GrizzlEEntity, SwitchEntity):
             "end": _hhmm(zone.get("endHours"), zone.get("endMinutes")),
             "all_day": bool(zone.get("allDay")),
             "days": _day_names(zone.get("days")),
+            "enabled_in_cloud": bool(zone.get("scheduleEnabled")),
+            "ignored_by_overnight_offer": self._ignored,
         }
         if zone.get("isSchedule"):
             attrs["current_limit"] = zone.get("currentLimit")
@@ -129,7 +163,8 @@ class GrizzlEScheduleSwitch(GrizzlEEntity, SwitchEntity):
             attrs["start_2"] = _hhmm(zone.get("startHours2"), zone.get("startMinutes2"))
             attrs["end_2"] = _hhmm(zone.get("endHours2"), zone.get("endMinutes2"))
         if zone.get("overnightOffer"):
-            attrs["overnight_offer"] = True
+            attrs["valid_from"] = zone.get("validFrom")
+            attrs["valid_to"] = zone.get("validTo")
         return attrs
 
     async def async_turn_on(self, **kwargs: Any) -> None:
@@ -139,6 +174,10 @@ class GrizzlEScheduleSwitch(GrizzlEEntity, SwitchEntity):
         await self._set(False)
 
     async def _set(self, enabled: bool) -> None:
+        if self._ignored:
+            raise ServiceValidationError(
+                "This schedule is ignored while the Club overnight offer is active"
+            )
         await self.coordinator.async_command(
             self.coordinator.client.enable_schedule(self.station_id, self.zone_id, enabled)
         )
