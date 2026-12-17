@@ -1,7 +1,7 @@
 # Grizzl-E Connect for Home Assistant
 
 Unofficial Home Assistant integration for Grizzl-E EV chargers linked to a
-**Grizzl-E Connect** account (Smart, Mini Connect, Classic Connect, Duo, Ultimate).
+**Grizzl-E Connect** account (Classic Connect, Mini Connect, Duo, Ultimate…).
 
 It talks to the same cloud as the official app, so the app keeps working.
 No OCPP setup is needed.
@@ -9,50 +9,64 @@ No OCPP setup is needed.
 > ⚠️ The Grizzl-E Connect API is not documented by United Chargers. It may
 > change without notice and break this integration.
 
-## Entities (per charger)
+## Entities
+
+Per-cable entities get a port number (" 1", " 2") on a Duo.
 
 | Entity | Type | Notes |
 | --- | --- | --- |
-| Mode | select | `Charging` (Active) / `Scheduled` (Schedule) / `Off` (Inactive). Other modes reported by the API are added automatically once seen. |
-| Status | sensor | OCPP status: Available, Preparing, Charging, SuspendedEVSE, SuspendedEV, Finishing, Faulted… |
-| Power | sensor | kW, 0 when not charging |
-| Session energy | sensor | Energy of the current session (Energy dashboard compatible) |
-| Current | sensor | A, 0 when not charging |
-| Voltage | sensor (disabled by default) | V, during a session |
-| Temperature | sensor (diagnostic) | °C, during a session |
-| Current limit | sensor (diagnostic) | A |
-| Next scheduled charge | sensor | Timestamp of the next scheduled window |
-| Error code | sensor (diagnostic) | OCPP error code |
-| Charging | binary sensor | |
-| Car connected | binary sensor | |
-| Connectivity | binary sensor (diagnostic) | Charger online in the cloud |
-| Problem | binary sensor (diagnostic) | Fault or error code |
+| Mode | select (per cable) | Charging (Active) / Scheduled (Schedule) / Off (Inactive) |
+| Status | sensor (per cable) | OCPP status: Available, Preparing, Charging, SuspendedEVSE… |
+| Power | sensor (per cable) | kW, 0 when not charging |
+| Current | sensor (per cable) | A, 0 when not charging |
+| Session energy | sensor (per cable) | Energy dashboard compatible |
+| Session time / cost / start | sensors (per cable) | During a session. Cost uses the app's rates |
+| Voltage | sensor (per cable, disabled) | During a session |
+| Temperature | sensor (per cable, diagnostic) | During a session |
+| Error code | sensor (per cable, diagnostic) | |
+| Next scheduled charge | sensor | Only reported in Scheduled mode |
+| Station error code / status | sensors (diagnostic) | Station status disabled by default |
+| Charging / Car connected / Schedule active | binary sensors (per cable) | |
+| Connectivity / Problem | binary sensors (diagnostic) | |
+| Current limit | number | Between the model minimum and the DIP switch setting |
+| Restart | button | Reboots the charger |
+| Schedule / Rate zone *name* | switch per schedule | Turn a charging window on or off. Attributes show its times and days |
 
 The cloud is polled every 30 seconds.
 
+## Services
+
+All take the charger as `device_id`. Days are `sunday` … `saturday`, times
+are in the charger's time zone. When updating, omitted fields keep their value.
+
+| Service | What it does |
+| --- | --- |
+| `grizzl_e_connect.set_schedule` | Create a charging schedule, or update one by `schedule_id` |
+| `grizzl_e_connect.delete_schedule` | Delete a schedule |
+| `grizzl_e_connect.set_rate_zone` | Create or update a time-of-use rate zone |
+| `grizzl_e_connect.delete_rate_zone` | Delete a rate zone |
+| `grizzl_e_connect.set_base_rate` | Set the base price per kWh |
+
+The `schedule_id` of a schedule or rate zone is an attribute of its switch.
+
 ## Installation
 
-### HACS (custom repository)
+Copy `custom_components/grizzl_e_connect` to your `config/custom_components/`
+folder (or link it), restart Home Assistant, then **Settings → Devices &
+services → Add integration → Grizzl-E Connect**.
 
-1. HACS → ⋮ → **Custom repositories** → add this repository, category **Integration**.
-2. Install **Grizzl-E Connect**, then restart Home Assistant.
-3. **Settings → Devices & services → Add integration → Grizzl-E Connect**, and sign in
-   with your Grizzl-E Connect account.
-
-### Manual
-
-Copy `custom_components/grizzl_e_connect` to your `config/custom_components/` folder
-and restart Home Assistant.
+Accounts created with Google or Apple sign-in have no password and can't be
+used: create an email/password account and share the charger with it from
+the app.
 
 ## Development
 
 ```bash
-# Link the integration into a local Home Assistant config
 ln -s "$(pwd)/custom_components/grizzl_e_connect" ~/.homeassistant/custom_components/grizzl_e_connect
-hass
+pip install -r requirements_test.txt && pytest
 ```
 
-Enable debug logs:
+Debug logs (every API call and a summary of each station's state):
 
 ```yaml
 logger:
@@ -61,15 +75,11 @@ logger:
 ```
 
 **Settings → Devices & services → Grizzl-E Connect → ⋮ → Download diagnostics**
-shows the raw API data (personal fields redacted).
-
-## Notes
-
-- Accounts created with Google or Apple sign-in have no password and can't be
-  used. Create an email/password account and share the charger with it from the app.
-- The mode shown is the connector's: a manual "charge now" sets the connector
-  to Active while the station stays on Schedule.
+shows the raw API data, with personal fields and tokens redacted.
 
 ## Credits
 
-API details from [homebridge-grizzl-e](https://www.npmjs.com/package/homebridge-grizzl-e).
+API details and most controls come from
+[mclare/grizzl_e-for-HA](https://github.com/mclare/grizzl_e-for-HA) (MIT, see
+[THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)) and
+[homebridge-grizzl-e](https://www.npmjs.com/package/homebridge-grizzl-e).
