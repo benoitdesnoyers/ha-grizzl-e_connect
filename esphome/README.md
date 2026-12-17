@@ -128,4 +128,4 @@ le tunnel s'ouvre dès que le Wi-Fi est connecté.
 
 Voir [le matériel](../hardware/README.md#autonomie-sur-piles). En bref :
 avec la DEL d'alimentation du Super Mini retirée et l'anneau coupé par le
-transistor, les 9 piles AAA au lithium (3 boîtiers de 3) devraient durer de 1 à 5 ans.
+transistor, 3 piles AAA au lithium devraient durer au moins 4 mois, souvent bien plus.
