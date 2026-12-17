@@ -41,4 +41,22 @@ class GrizzlECoordinator(DataUpdateCoordinator[dict[str, GrizzlEStation]]):
             raise ConfigEntryAuthFailed(str(err)) from err
         except GrizzlEError as err:
             raise UpdateFailed(str(err)) from err
+        for station in stations:
+            _LOGGER.debug(
+                "Station %s: mode=%s status=%s schedule=%s connectors=%s",
+                station.serial_number or station.id,
+                station.mode,
+                station.status,
+                station.raw.get("schedule"),
+                [
+                    {
+                        "mode": c.mode,
+                        "status": c.status,
+                        "charging_session": c.charge is not None,
+                        "manualChargeStartedAt": c.raw.get("manualChargeStartedAt"),
+                        "isActiveBySchedule": c.raw.get("isActiveBySchedule"),
+                    }
+                    for c in station.connectors
+                ],
+            )
         return {station.id: station for station in stations}
