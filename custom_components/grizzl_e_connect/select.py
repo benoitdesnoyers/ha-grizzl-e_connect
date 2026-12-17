@@ -9,6 +9,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import slugify
 
+from .api import MODE_ACTIVE
 from .const import KNOWN_MODES
 from .coordinator import GrizzlEConfigEntry, GrizzlECoordinator
 from .entity import GrizzlEEntity
@@ -76,10 +77,14 @@ class GrizzlEModeSelect(GrizzlEEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         assert self.connector_index is not None
-        await self.coordinator.async_command(
-            self.coordinator.client.set_mode(
-                self.station_id,
-                self._modes[option],
-                self.station.mode_connector_id(self.connector_index),
+        client = self.coordinator.client
+        mode = self._modes[option]
+        if mode == MODE_ACTIVE:
+            # "Charging" in the app is a manual start (cable number, 1-based);
+            # mode Active alone is overridden by schedules.
+            command = client.manual_start(self.station_id, self.connector_index + 1)
+        else:
+            command = client.set_mode(
+                self.station_id, mode, self.station.mode_connector_id(self.connector_index)
             )
-        )
+        await self.coordinator.async_command(command)

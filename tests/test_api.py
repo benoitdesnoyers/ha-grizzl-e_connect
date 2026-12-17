@@ -142,6 +142,7 @@ async def test_command_error_message(
     ("call", "method", "path", "body"),
     [
         (lambda c: c.set_mode("abc123", "Active"), "POST", "mode", {"mode": "Active", "connectorId": 0}),
+        (lambda c: c.manual_start("abc123"), "POST", "manual-start", {"connectorId": 1}),
         (lambda c: c.set_current_limit("abc123", 24), "PUT", "currentLimit", {"value": 24}),
         (lambda c: c.reboot("abc123"), "POST", "reboot", {}),
         (

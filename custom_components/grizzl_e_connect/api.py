@@ -23,13 +23,14 @@ _LOGGER = logging.getLogger(__name__)
 
 API_BASE = "https://connect-api.unitedchargers.com"
 
-# Headers of the Grizzl-E Connect iOS app (from homebridge-grizzl-e).
+# Headers of the Grizzl-E Connect iOS app v1.7.3 (captured December 2026).
 APP_HEADERS = {
     "Content-Type": "application/json",
-    "Accept": "application/json",
-    "User-Agent": "GrizzlEConnect/115 CFNetwork/3826.500.131 Darwin/24.5.0",
-    "x-app-client": "Apple, iPad14,3, iPadOS 18.5",
-    "x-app-version": "v0.9.2 (115)",
+    "Accept": "*/*",
+    "User-Agent": "GrizzlEConnect/221 CFNetwork/3896.300.71.2.4 Darwin/27.3.0",
+    "x-app-client": "Apple, iPhone18,4, iOS 27.3",
+    "x-app-platform": "ios",
+    "x-app-version": "v1.7.3 (221)",
     "x-application-name": "Grizzl-E Connect",
 }
 
@@ -386,6 +387,20 @@ class GrizzlEClient:
             "POST",
             f"/client/stations/{station_id}/mode",
             {"mode": mode, "connectorId": connector_id},
+        )
+
+    async def manual_start(self, station_id: str, connector_id: int = 1) -> None:
+        """Start charging now, like the app's "Charging" button.
+
+        With a schedule or the Club overnight offer active, mode Active is
+        overridden by the schedule; the app uses this endpoint instead
+        (captured from iOS app v1.7.3). The app sends connectorId 1 on a
+        single-cable charger.
+        """
+        await self.request(
+            "POST",
+            f"/client/stations/{station_id}/manual-start",
+            {"connectorId": connector_id},
         )
 
     async def set_current_limit(self, station_id: str, amps: int) -> None:

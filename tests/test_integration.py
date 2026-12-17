@@ -148,10 +148,17 @@ async def test_duo_entities(hass: HomeAssistant, mock_client: AsyncMock) -> None
     await hass.services.async_call(
         "select",
         "select_option",
+        {"entity_id": f"select.{DEV}_mode_2", "option": "inactive"},
+        blocking=True,
+    )
+    mock_client.set_mode.assert_awaited_once_with("abc123", "Inactive", 2)
+    await hass.services.async_call(
+        "select",
+        "select_option",
         {"entity_id": f"select.{DEV}_mode_2", "option": "active"},
         blocking=True,
     )
-    mock_client.set_mode.assert_awaited_once_with("abc123", "Active", 2)
+    mock_client.manual_start.assert_awaited_once_with("abc123", 2)
 
 
 # --- commands ----------------------------------------------------------------------
@@ -167,6 +174,24 @@ async def test_select_mode_single_cable(hass: HomeAssistant, mock_client: AsyncM
     )
     # connectorId 0 on a single-cable charger
     mock_client.set_mode.assert_awaited_once_with("abc123", "Schedule", 0)
+
+
+async def test_charging_uses_manual_start(
+    hass: HomeAssistant, mock_client: AsyncMock
+) -> None:
+    raw = copy.deepcopy(STATION_RAW)
+    raw["connectors"][0].update(mode="Schedule", status="Preparing", charge=None)
+    mock_client.get_stations.return_value = [GrizzlEStation.from_dict(raw)]
+    await _setup(hass)
+    await hass.services.async_call(
+        "select",
+        "select_option",
+        {"entity_id": f"select.{DEV}_mode", "option": "active"},
+        blocking=True,
+    )
+    # Like the app: manual start, connectorId 1 on a single-cable charger
+    mock_client.manual_start.assert_awaited_once_with("abc123", 1)
+    mock_client.set_mode.assert_not_called()
 
 
 async def test_unknown_mode_is_learned(hass: HomeAssistant, mock_client: AsyncMock) -> None:
