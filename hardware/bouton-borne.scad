@@ -24,17 +24,17 @@
 piece = "assemblage";
 
 /* [Dimensions générales] */
-r_ext      = 65;    // rayon extérieur du boîtier et de la collerette (Ø130)
-r_int      = 55.5;  // rayon intérieur du boîtier (zone de serrage : r_int → r_ext)
+r_ext      = 93;    // rayon extérieur du boîtier et de la collerette (Ø186)
+r_int      = 83.5;  // rayon intérieur ; garder r_int ≈ r_bride + 9,5 (feuille libre)
 h_boitier  = 33;    // hauteur du boîtier = plan de la feuille de silicone
 ep_fond    = 3;     // épaisseur du fond
 
 /* [Capuchon] */
-r_bouton   = 42;    // rayon de la partie visible du capuchon (Ø84)
-r_bride    = 46;    // rayon de la bride retenue par la collerette
-h_bouton   = 22;    // hauteur du capuchon au-dessus de la feuille
+r_bouton   = 70;    // rayon de la partie visible du capuchon (Ø140)
+r_bride    = 74;    // rayon de la bride retenue par la collerette
+h_bouton   = 26;    // hauteur du capuchon au-dessus de la feuille
 ep_bouton  = 2.4;   // paroi (≈ 6 couches à 0,4 mm : bonne diffusion)
-chanfrein  = 6;     // chanfrein du dessus (45°)
+chanfrein  = 8;     // chanfrein du dessus (45°)
 jeu        = 0.4;   // jeu entre pièces mobiles
 
 /* [Collerette] */
@@ -44,7 +44,8 @@ ep_feuille   = 1;   // épaisseur de la feuille de silicone
 /* [Plateau et microrupteurs] */
 h_poteaux  = 14;    // espace sous le plateau (ESP32, fils)
 ep_plateau = 3;
-r_micro    = 43;    // rayon où se trouvent les leviers (sous la bride)
+r_micro    = 71;    // rayon où se trouvent les leviers (sous la bride)
+r_poteaux  = 55;    // rayon des poteaux du plateau
 micro_l    = 20;    // microrupteur type KW11 : 20 × 10 × 6,4 mm
 micro_e    = 6.4;
 entraxe_trous_micro = 9.5;
@@ -59,16 +60,17 @@ pastille_ep     = 1.6;
 pastille_tenon  = 3;    // longueur du tenon qui entre dans le ressort
 
 /* [Anneau de DEL WS2812] */
-anneau_r_ext = 34;  // anneau 16 DEL : Ø68 ext. / Ø52 int.
-anneau_r_int = 26;
+anneau_r_ext = 43;  // anneau 24 DEL : Ø86 ext. / Ø72 int.
+anneau_r_int = 36;
 
 /* [Fixations] */
 n_vis      = 6;     // vis M3 collerette → boîtier
-r_vis      = 60;
+r_vis      = 88;
 d_insert   = 4.0;   // trou pour insert fileté M3 à chaud
 prof_insert = 6;
 d_passage  = 3.4;
 entree_cable = "dessous"; // "dessous" (presse-étoupe sur le côté) ou "arriere"
+entraxe_fixation = 100;   // distance entre les 2 trous de fixation murale
 d_presse_etoupe = 12.5;   // M12 / PG7
 
 $fn = 128;
@@ -92,7 +94,7 @@ module boitier() {
                 translate([0, 0, ep_fond]) cylinder(r = r_int, h = h_boitier);
             }
             // Poteaux du plateau
-            for (a = angles_poteaux) rotate(a) translate([47, 0, 0])
+            for (a = angles_poteaux) rotate(a) translate([r_poteaux, 0, 0])
                 cylinder(d = 8, h = z_plateau);
             // Berceau de l'ESP32-C3 Super Mini (18 × 22,5 mm)
             translate([0, 0, ep_fond]) difference() {
@@ -105,20 +107,20 @@ module boitier() {
         for (i = [0 : n_vis - 1]) rotate(i * 360 / n_vis + 30)
             translate([r_vis, 0, h_boitier - prof_insert]) cylinder(d = d_insert, h = prof_insert + 1);
         // Inserts des poteaux
-        for (a = angles_poteaux) rotate(a) translate([47, 0, z_plateau - prof_insert])
+        for (a = angles_poteaux) rotate(a) translate([r_poteaux, 0, z_plateau - prof_insert])
             cylinder(d = d_insert, h = prof_insert + 1);
         // Trous de fixation murale (fraisés, vis #8 / 4 mm)
-        for (y = [-30, 30]) translate([0, y, -0.1]) {
+        for (y = [-1, 1] * entraxe_fixation / 2) translate([0, y, -0.1]) {
             cylinder(d = 4.5, h = ep_fond + 1);
             translate([0, 0, ep_fond - 2.2]) cylinder(d1 = 4.5, d2 = 9, h = 2.3);
         }
         // Entrée du câble
         if (entree_cable == "arriere")
-            translate([-25, 0, -1]) cylinder(d = d_presse_etoupe, h = ep_fond + 2);
+            translate([-anneau_r_int + 8, 0, -1]) cylinder(d = d_presse_etoupe, h = ep_fond + 2);
         else {
             // côté « bas » (-Y), avec un méplat intérieur pour l'écrou
             translate([0, -r_ext - 1, 14]) rotate([-90, 0, 0]) cylinder(d = d_presse_etoupe, h = 20);
-            translate([0, -50, 14]) rotate([90, 0, 0]) cylinder(d = 22, h = 12);
+            translate([0, -(r_int - 5.5), 14]) rotate([90, 0, 0]) cylinder(d = 22, h = r_ext - 3 - (r_int - 5.5));
         }
     }
 }
@@ -159,12 +161,12 @@ module plateau() {
         for (a = angles_micro) rotate(a)
             translate([r_micro - micro_e / 2 - 0.3, -micro_l / 2 - 0.5, -1]) cube([micro_e + 0.6, micro_l + 1, ep_plateau + 2]);
         // Vis vers les poteaux
-        for (a = angles_poteaux) rotate(a) translate([47, 0, -1]) {
+        for (a = angles_poteaux) rotate(a) translate([r_poteaux, 0, -1]) {
             cylinder(d = d_passage, h = ep_plateau + 2);
         }
         // Encoche pour l'écrou du presse-étoupe
         if (entree_cable == "dessous")
-            translate([-13, -r_int - 1, -1]) cube([26, 9.5, ep_plateau + 30]);
+            translate([-13, -r_int - 1, -1]) cube([26, 9, ep_plateau + 30]);
     }
 }
 

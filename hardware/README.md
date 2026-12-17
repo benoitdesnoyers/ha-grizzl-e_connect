@@ -1,7 +1,8 @@
 # Bouton géant pour la borne Grizzl-E
 
-Bouton de Ø130 mm (partie qu'on appuie : Ø84 mm), imprimé en 3D, prévu pour
-l'extérieur à l'abri (sous un avant-toit). Une feuille de silicone
+Bouton de Ø186 mm × 60 mm d'épaisseur (partie qu'on appuie : Ø140 mm),
+imprimé en 3D, prévu pour l'extérieur à l'abri (sous un avant-toit). Toutes
+les pièces entrent sur un plateau de 220 × 220 mm (Creality K1 SE). Une feuille de silicone
 translucide, serrée entre le boîtier et la collerette, rend l'intérieur
 étanche ; le capuchon appuie à travers la feuille sur trois microrupteurs.
 Trois ressorts guidés le font remonter, et leurs tiges limitent la course
@@ -14,13 +15,14 @@ Trois ressorts guidés le font remonter, et leurs tiges limitent la course
 
 | Pièce | Fichier | Matériau | Orientation |
 | --- | --- | --- | --- |
-| Boîtier | `stl/boitier.stl` | ASA (ou PETG si à l'abri du soleil) | Fond sur le plateau |
+| Boîtier | `stl/boitier.stl` | PETG | Fond sur le plateau |
 | Plateau | `stl/plateau.stl` | PETG | À plat |
-| Collerette | `stl/collerette.stl` | ASA / PETG | Déjà retournée (dessus sur le plateau) |
+| Collerette | `stl/collerette.stl` | PETG | Déjà retournée (dessus sur le plateau) |
 | Capuchon | `stl/capuchon.stl` | **PETG blanc ou naturel** | Déjà retourné (dessus sur le plateau) |
 | Pastilles de ressort (× 3) | `stl/pastille.stl` | PETG | Déjà retournée |
 
-Aucun support n'est nécessaire : les surfaces sous la collerette et sous la
+Sur une imprimante ouverte comme le K1 SE, préfère le PETG à l'ASA : les
+grandes pièces en ASA gondolent sans enceinte fermée. Aucun support n'est nécessaire : les surfaces sous la collerette et sous la
 bride du capuchon sont à 45°. Pour le capuchon, imprime la paroi en plein
 (6 périmètres à 0,4 mm) : la lumière sera plus uniforme.
 
@@ -33,10 +35,10 @@ dimensions des microrupteurs et de l'anneau de DEL.
 | Qté | Pièce | Notes |
 | --- | --- | --- |
 | 1 | ESP32-C3 Super Mini | |
-| 1 | Anneau WS2812B 16 DEL, Ø68 mm ext. / Ø52 mm int. | Anneau générique. Pour un autre anneau, ajuster `anneau_r_ext` / `anneau_r_int` et `nombre_del` dans ESPHome |
+| 1 | Anneau WS2812B 24 DEL, Ø86 mm ext. / Ø72 mm int. | Anneau générique. Pour un autre anneau, ajuster `anneau_r_ext` / `anneau_r_int` et `nombre_del` dans ESPHome |
 | 3 | Microrupteurs KW11 (20 × 10 × 6,4 mm) à levier | En parallèle |
 | 3 | Ressorts de compression, Ø ext. 6 mm, longueur libre ≈ 15 mm, légers (fil 0,4–0,5 mm) | Assortiment de petits ressorts. Autres tailles : ajuster `ressort_d_ext` / `ressort_l_libre` |
-| 1 | Feuille de silicone **translucide** 0,5–1 mm | Découper avec `gabarit-silicone.svg` (imprimer à 100 %) |
+| 1 | Feuille de silicone **translucide** 0,5–1 mm, au moins 190 × 190 mm | Découper avec `gabarit-silicone.svg` (imprimer à 100 %) |
 | 1 | Presse-étoupe M12 (PG7) | Pour le câble d'alimentation |
 | 9 | Inserts filetés M3 à chaud | 6 pour la collerette, 3 pour les poteaux |
 | 6 | Vis M3 × 10 à tête cylindrique | Collerette |
@@ -45,7 +47,7 @@ dimensions des microrupteurs et de l'anneau de DEL.
 | 1 | Résistance 330 Ω | Ligne de données des DEL |
 | 1 | Condensateur 1000 µF 10 V | Sur le 5 V, près de l'anneau |
 | 1 | Alimentation 5 V 2 A | Câble à 2 fils à travers le presse-étoupe |
-| 2 | Vis murales 4 mm (#8) | Trous fraisés dans le fond |
+| 2 | Vis murales 4 mm (#8) | Trous fraisés dans le fond, entraxe 100 mm (vertical) |
 | 1 | Sachet de gel de silice | Contre la condensation |
 
 ## Branchement
@@ -78,8 +80,9 @@ GPIO3 ── NO des 3 microrupteurs (en parallèle)
 3. Ajuste la hauteur des microrupteurs dans les fentes : posé sur le rebord
    du boîtier, une règle doit **à peine** toucher les leviers (les pastilles,
    elles, la touchent franchement). Les rupteurs doivent cliquer quand on
-   enfonce la règle d'environ 1,5 mm, avant la butée à 2,5 mm. Si le retour
-   est trop mou ou l'appui trop dur, change de ressorts.
+   enfonce la règle d'environ 1,5 mm, avant la butée à 2,5 mm. Le capuchon de
+   Ø140 pèse environ 60 g : choisis des ressorts un peu plus fermes si le
+   retour est mou.
 4. Câble l'ESP32 dans son berceau au fond, passe le câble d'alimentation par
    le presse-étoupe, ajoute le gel de silice.
 5. Pose la feuille de silicone sur le rebord (trous alignés), le capuchon

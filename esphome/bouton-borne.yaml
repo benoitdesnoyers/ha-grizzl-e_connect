@@ -22,7 +22,7 @@ substitutions:
   # Broches du Super Mini (éviter GPIO2, 8 et 9 : broches de démarrage)
   broche_bouton: GPIO3
   broche_anneau: GPIO4
-  nombre_del: "16"
+  nombre_del: "24"
 
   # Adresse du bouton dans le tunnel WireGuard
   adresse_wg: 10.6.0.20
