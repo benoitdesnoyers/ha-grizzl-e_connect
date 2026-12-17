@@ -56,25 +56,69 @@ class GrizzlEApiError(GrizzlEError):
     """The API answered with an unexpected error or payload."""
 
 
+def _last(values: Any) -> float | None:
+    """Last value of a meterValues list (or the value itself)."""
+    if isinstance(values, list):
+        return values[-1] if values else None
+    return values
+
+
+@dataclass
+class GrizzlECharge:
+    """The charging session currently running on a connector."""
+
+    power: float | None  # kW
+    energy: float | None  # Wh, since the start of the session
+    current: float | None  # A
+    voltage: float | None  # V
+    temperature: float | None  # °C
+    start_at: str | None
+    duration: int | None  # s
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> GrizzlECharge:
+        meter = data.get("meterValues") or {}
+        power = data.get("power")
+        if power is None:
+            power = _last(meter.get("powerActiveImport"))
+        energy = data.get("energy")
+        if energy is None:
+            energy = _last(meter.get("energyActiveImportRegister"))
+        return cls(
+            power=power,
+            energy=energy,
+            current=_last(meter.get("currentImport")),
+            voltage=_last(meter.get("voltage")),
+            temperature=_last(meter.get("temperature")),
+            start_at=data.get("startAt"),
+            duration=data.get("duration"),
+        )
+
+
 @dataclass
 class GrizzlEConnector:
     """One connector of a station."""
 
     id: int
+    mode: str | None
     status: str | None
     error_code: str | None
-    power: float | None
-    max_power: float | None
+    max_power: float | None  # kW
+    charge: GrizzlECharge | None
+    next_schedule_time: str | None
     raw: dict[str, Any] = field(repr=False)
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> GrizzlEConnector:
+    def from_dict(cls, data: dict[str, Any], index: int = 0) -> GrizzlEConnector:
+        charge = data.get("charge")
         return cls(
-            id=data.get("id", 1),
+            id=data.get("connectorId") or data.get("id") or index + 1,
+            mode=data.get("mode"),
             status=data.get("status"),
             error_code=data.get("errorCode"),
-            power=data.get("power"),
             max_power=data.get("maxPower"),
+            charge=GrizzlECharge.from_dict(charge) if isinstance(charge, dict) else None,
+            next_schedule_time=data.get("nextScheduleTime"),
             raw=data,
         )
 
@@ -91,10 +135,16 @@ class GrizzlEStation:
     status: str | None
     error_code: str | None
     connectors: list[GrizzlEConnector]
+    model: str | None
+    firmware: str | None
+    current_limit: float | None  # A
+    next_schedule_time: str | None
     raw: dict[str, Any] = field(repr=False)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> GrizzlEStation:
+        model = data.get("model")
+        boot = data.get("bootNotification") or {}
         return cls(
             id=str(data["id"]),
             identity=data.get("identity"),
@@ -104,10 +154,34 @@ class GrizzlEStation:
             status=data.get("status"),
             error_code=data.get("errorCode"),
             connectors=[
-                GrizzlEConnector.from_dict(c) for c in data.get("connectors") or []
+                GrizzlEConnector.from_dict(c, i)
+                for i, c in enumerate(data.get("connectors") or [])
             ],
+            model=(model.get("displayName") or model.get("name"))
+            if isinstance(model, dict)
+            else boot.get("chargePointModel"),
+            firmware=boot.get("firmwareVersion"),
+            current_limit=(data.get("smartCharging") or {}).get("currentLimit"),
+            next_schedule_time=data.get("nextScheduleTime"),
             raw=data,
         )
+
+    @property
+    def effective_mode(self) -> str | None:
+        """Mode in effect. The connector's mode wins: a manual "charge now"
+        sets the connector to Active while the station stays on Schedule."""
+        for connector in self.connectors:
+            if connector.mode:
+                return connector.mode
+        return self.mode
+
+    @property
+    def charge(self) -> GrizzlECharge | None:
+        """The running charging session, if any."""
+        for connector in self.connectors:
+            if connector.charge:
+                return connector.charge
+        return None
 
 
 def _jwt_expiry(token: str) -> float:

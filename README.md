@@ -13,8 +13,15 @@ No OCPP setup is needed.
 
 | Entity | Type | Notes |
 | --- | --- | --- |
-| Mode | select | `Charging` (Active) / `Off` (Inactive). Other modes reported by the API (e.g. *Scheduled*) are added automatically once seen. |
+| Mode | select | `Charging` (Active) / `Scheduled` (Schedule) / `Off` (Inactive). Other modes reported by the API are added automatically once seen. |
 | Status | sensor | OCPP status: Available, Preparing, Charging, SuspendedEVSE, SuspendedEV, Finishing, Faulted… |
+| Power | sensor | kW, 0 when not charging |
+| Session energy | sensor | Energy of the current session (Energy dashboard compatible) |
+| Current | sensor | A, 0 when not charging |
+| Voltage | sensor (disabled by default) | V, during a session |
+| Temperature | sensor (diagnostic) | °C, during a session |
+| Current limit | sensor (diagnostic) | A |
+| Next scheduled charge | sensor | Timestamp of the next scheduled window |
 | Error code | sensor (diagnostic) | OCPP error code |
 | Charging | binary sensor | |
 | Car connected | binary sensor | |
@@ -56,10 +63,12 @@ logger:
 **Settings → Devices & services → Grizzl-E Connect → ⋮ → Download diagnostics**
 shows the raw API data (personal fields redacted).
 
-## Known unknowns
+## Notes
 
-- The API value for the *Scheduled* mode.
-- Units of the connector `power` / `maxPower` fields (no power sensor yet).
+- Accounts created with Google or Apple sign-in have no password and can't be
+  used. Create an email/password account and share the charger with it from the app.
+- The mode shown is the connector's: a manual "charge now" sets the connector
+  to Active while the station stays on Schedule.
 
 ## Credits
 

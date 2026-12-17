@@ -34,6 +34,7 @@
         "name": "Mode",
         "state": {
           "active": "Charging",
+          "schedule": "Scheduled",
           "inactive": "Off"
         }
       }
@@ -55,6 +56,15 @@
       },
       "error_code": {
         "name": "Error code"
+      },
+      "session_energy": {
+        "name": "Session energy"
+      },
+      "current_limit": {
+        "name": "Current limit"
+      },
+      "next_schedule": {
+        "name": "Next scheduled charge"
       }
     },
     "binary_sensor": {

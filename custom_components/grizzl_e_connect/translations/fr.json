@@ -34,6 +34,7 @@
         "name": "Mode",
         "state": {
           "active": "Recharge",
+          "schedule": "Planifié",
           "inactive": "Arrêt"
         }
       }
@@ -55,6 +56,15 @@
       },
       "error_code": {
         "name": "Code d'erreur"
+      },
+      "session_energy": {
+        "name": "Énergie de la session"
+      },
+      "current_limit": {
+        "name": "Limite de courant"
+      },
+      "next_schedule": {
+        "name": "Prochaine recharge planifiée"
       }
     },
     "binary_sensor": {

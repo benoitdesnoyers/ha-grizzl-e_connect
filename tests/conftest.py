@@ -9,17 +9,44 @@ import pytest
 
 from custom_components.grizzl_e_connect.api import GrizzlEStation
 
+# Shape of a real payload: a manual "charge now" while the station is on
+# Schedule (station mode Schedule, connector mode Active).
 STATION_RAW = {
     "id": "abc123",
     "identity": "GRS123456",
     "serialNumber": "GRS123456",
     "online": True,
-    "mode": "Active",
+    "mode": "Schedule",
     "status": "Available",
     "errorCode": "NoError",
     "connectors": [
-        {"id": 1, "status": "Charging", "errorCode": "NoError", "power": 7.2, "maxPower": 9.6}
+        {
+            "type": "J1772",
+            "maxPower": 9.6,
+            "status": "Charging",
+            "power": 0,
+            "errorCode": "NoError",
+            "mode": "Active",
+            "charge": {
+                "connectorId": 1,
+                "startAt": "2026-12-16T23:25:31.000Z",
+                "duration": 12263,
+                "energy": 33027,
+                "power": 9.67,
+                "stationAddress": {"street_1": "1 Test St", "zip": "H0H0H0"},
+                "meterValues": {
+                    "currentImport": [39.96],
+                    "voltage": [242],
+                    "temperature": [19],
+                },
+            },
+            "nextScheduleTime": None,
+        }
     ],
+    "model": {"displayName": "Grizzl-E Classic Connect"},
+    "bootNotification": {"firmwareVersion": "USGCW070L-03.15.6"},
+    "smartCharging": {"currentLimit": 40},
+    "nextScheduleTime": None,
 }
 
 

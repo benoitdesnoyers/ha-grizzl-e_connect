@@ -25,9 +25,10 @@ class GrizzlEEntity(CoordinatorEntity[GrizzlECoordinator]):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, station_id)},
             manufacturer="United Chargers",
-            model="Grizzl-E",
+            model=station.model or "Grizzl-E",
             name=f"Grizzl-E {station.serial_number or station.identity or station_id}",
             serial_number=station.serial_number,
+            sw_version=station.firmware,
         )
 
     @property

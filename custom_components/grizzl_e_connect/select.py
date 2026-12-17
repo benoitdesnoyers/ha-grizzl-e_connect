@@ -42,7 +42,7 @@ class GrizzlEModeSelect(GrizzlEEntity, SelectEntity):
         # (e.g. the one behind "Scheduled") are learned so they can be
         # selected again. They show untranslated until added to KNOWN_MODES.
         self._modes: dict[str, str] = dict(KNOWN_MODES)
-        self._learn(self.station.mode)
+        self._learn(self.station.effective_mode)
 
     def _learn(self, mode: str | None) -> None:
         if mode and mode not in self._modes.values():
@@ -52,7 +52,7 @@ class GrizzlEModeSelect(GrizzlEEntity, SelectEntity):
     @callback
     def _handle_coordinator_update(self) -> None:
         if self.station_id in self.coordinator.data:
-            self._learn(self.station.mode)
+            self._learn(self.station.effective_mode)
         super()._handle_coordinator_update()
 
     @property
@@ -61,7 +61,7 @@ class GrizzlEModeSelect(GrizzlEEntity, SelectEntity):
 
     @property
     def current_option(self) -> str | None:
-        mode = self.station.mode
+        mode = self.station.effective_mode
         for option, value in self._modes.items():
             if value == mode:
                 return option
@@ -75,5 +75,7 @@ class GrizzlEModeSelect(GrizzlEEntity, SelectEntity):
             raise HomeAssistantError(f"Could not change the mode: {err}") from err
         # Show the new mode right away, then read the real state back
         self.station.mode = mode
+        for connector in self.station.connectors:
+            connector.mode = mode
         self.async_write_ha_state()
         await self.coordinator.async_request_refresh()

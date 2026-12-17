@@ -7,15 +7,18 @@ DOMAIN: Final = "grizzl_e_connect"
 
 UPDATE_INTERVAL: Final = timedelta(seconds=30)
 
-# Station "mode" values (what the user picks in the Grizzl-E Connect app).
-# Confirmed: "Active" = "Charging" in the app, "Inactive" = "Off".
-# The value for "Scheduled" is not known yet: the select entity adds any mode
-# it sees reported by the API to its options, so it shows up once the mode is
-# set to Scheduled from the app. Check the diagnostics download to see it.
+# Mode values (what the user picks in the Grizzl-E Connect app):
+# "Active" = Charging, "Inactive" = Off, "Schedule" = Scheduled.
+# Any other mode reported by the API is added to the select's options.
 MODE_ACTIVE: Final = "Active"
 MODE_INACTIVE: Final = "Inactive"
+MODE_SCHEDULE: Final = "Schedule"
 # Home Assistant option (snake_case, translatable) -> API value
-KNOWN_MODES: Final = {"active": MODE_ACTIVE, "inactive": MODE_INACTIVE}
+KNOWN_MODES: Final = {
+    "active": MODE_ACTIVE,
+    "schedule": MODE_SCHEDULE,
+    "inactive": MODE_INACTIVE,
+}
 
 # OCPP 1.6 connector statuses
 STATUS_AVAILABLE: Final = "Available"

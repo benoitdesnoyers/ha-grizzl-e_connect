@@ -22,10 +22,19 @@ TO_REDACT = {
     "firstName",
     "lastName",
     "address",
+    "stationAddress",
+    "street_1",
+    "street_2",
+    "city",
+    "zip",
     "latitude",
     "longitude",
     "owner",
     "users",
+    "sharedUser",
+    "sharedWith",
+    "membership",
+    "idTag",
 }
 
 
