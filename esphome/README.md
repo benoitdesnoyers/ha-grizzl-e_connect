@@ -5,24 +5,36 @@
 
 ## Ce que fait le bouton
 
-C'est un **bouton d'urgence** pour dépasser l'horaire : quand la borne est en
-**Planifié**, un appui (court ou long) lance une recharge immédiate, comme
-« Recharge » dans l'application. La borne revient d'elle-même à l'horaire à
-la fin de cette recharge.
+C'est un **bouton d'urgence** pour dépasser l'horaire. Au repos, l'anneau est
+éteint. Un appui (court ou long) le réveille :
 
-Le bouton ne fait jamais rien d'autre : il n'arrête pas une recharge et ne
-change pas l'horaire.
+| État de la borne au réveil | Ce que fait le bouton | Anneau |
+| --- | --- | --- |
+| Problème : Home Assistant injoignable, borne indisponible ou en défaut | Rien | Orange, clignotement lent |
+| En recharge (planifiée ou non) | Rien | Vert qui respire |
+| Planifié, pas de recharge | Lance la recharge (comme « Recharge » dans l'application) | Vert, clignotement rapide jusqu'au début de la recharge, puis vert qui respire |
+| Arrêt | Rien | Rouge faible |
 
-| Mode de la borne | Appui sur le bouton |
-| --- | --- |
-| Planifié | Lance la recharge (flash blanc, puis vert) |
-| Recharge | Rien ; deux flashs verts pour confirmer qu'elle est déjà active |
-| Arrêt, défaut, inconnu | Rien ; flashs rouges |
+Si la recharge demandée n'a pas démarré après 60 s, l'anneau passe à
+l'orange lent.
 
-Le bouton lit trois entités de l'intégration Grizzl-E Connect (mode, statut,
-problème) et demande le mode « Recharge » à Home Assistant
-(`select.select_option`). Le seul réglage exposé dans Home Assistant est la
-**Luminosité max** de l'anneau (60 % par défaut).
+Une fois éveillé, l'anneau reste allumé **30 s**. Le compteur repart à zéro
+à chaque changement du mode, du statut, de « véhicule branché » ou de « en
+recharge ». Après 30 s sans changement, l'anneau s'éteint.
+
+Le bouton n'arrête jamais une recharge et ne change pas l'horaire : la borne
+revient d'elle-même à l'horaire à la fin de la recharge.
+
+Le seul réglage exposé dans Home Assistant est la **Luminosité max** de
+l'anneau (60 % par défaut).
+
+### Pourquoi une veille de l'affichage et pas un sommeil profond
+
+L'ESP32 reste connecté pendant la veille ; seul l'anneau s'éteint. En sommeil
+profond, chaque appui devrait attendre le Wi-Fi, le tunnel WireGuard puis la
+reconnexion de Home Assistant, qui revient à son propre rythme (souvent
+plusieurs dizaines de secondes sans mDNS entre les deux réseaux). Comme le
+bouton est alimenté par USB, le sommeil profond n'économiserait rien d'utile.
 
 ## Installation
 

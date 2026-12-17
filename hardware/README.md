@@ -105,15 +105,12 @@ GPIO3 ── NO des 3 microrupteurs (en parallèle)
 
 ## Couleurs (configuration ESPHome `esphome/bouton-borne.yaml`)
 
+Au repos, l'anneau est éteint. Il s'allume 30 s après un appui (le compteur
+repart à chaque changement d'état de la borne).
+
 | Couleur | État |
 | --- | --- |
-| Vert qui respire | Recharge d'urgence en cours (lancée par le bouton ou l'application) |
-| Vert fixe | Recharge d'urgence demandée, en attente du véhicule |
-| Bleu qui respire | Recharge planifiée en cours |
-| Bleu fixe | Planifié, pas de recharge en ce moment |
-| Rouge faible | Arrêt |
-| Rouge clignotant | Borne en défaut ou indisponible |
-| Orange lent | Home Assistant injoignable |
-| Blanc clignotant | Commande envoyée, en attente de confirmation |
-| Deux flashs verts | Appui alors que la recharge d'urgence est déjà active |
-| Flashs rouges (après un appui) | Appui refusé : borne en Arrêt ou en défaut |
+| Orange, clignotement lent | Problème : Home Assistant injoignable, borne indisponible ou en défaut, ou recharge demandée qui n'a pas démarré |
+| Vert, clignotement rapide | Recharge demandée, en attente qu'elle démarre |
+| Vert qui respire | En recharge |
+| Rouge faible | Borne en Arrêt (le bouton ne fait rien) |
