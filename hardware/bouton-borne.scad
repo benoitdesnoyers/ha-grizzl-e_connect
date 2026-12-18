@@ -70,10 +70,10 @@ pastille_ep     = 1.6;
 pastille_tenon  = 3;    // longueur du tenon qui entre dans le ressort
 
 /* [Anneau de DEL WS2812] */
-anneau_r_ext = 43;  // anneau 24 DEL : Ø85–86 ext. / Ø70–72 int.
-anneau_r_int = 35;  // (LED-RING-24 d'Abra : Ø85 / Ø70)
+anneau_r_ext = 43;  // anneau 24 DEL : Ø86 ext. / Ø72 int.
+anneau_r_int = 36;
 angle_fils_anneau = 135;  // fente pour les fils de l'anneau (sous ses pastilles)
-arc_fils_anneau   = 32;   // longueur de la fente, en degrés (≈ 22 mm)
+long_fils_anneau  = 26;   // longueur de la fente (mm, au milieu de la rainure)
 
 /* [Fixations] */
 n_vis      = 6;     // vis M3 collerette → boîtier
@@ -176,9 +176,11 @@ module plateau() {
         }
         // Fente pour les fils soudés au dos de l'anneau (DI, 5V, GND) :
         // tourner l'anneau pour placer ses pastilles au-dessus
-        rotate(angle_fils_anneau - arc_fils_anneau / 2) translate([0, 0, -1])
-            rotate_extrude(angle = arc_fils_anneau, $fn = 120)
-                translate([anneau_r_int + 1.5, 0]) square([anneau_r_ext - anneau_r_int - 3, ep_plateau + 2]);
+        // (toute la largeur de la rainure)
+        arc_fils = long_fils_anneau / ((anneau_r_int + anneau_r_ext) / 2) * 180 / PI;
+        rotate(angle_fils_anneau - arc_fils / 2) translate([0, 0, -1])
+            rotate_extrude(angle = arc_fils, $fn = 120)
+                translate([anneau_r_int - 0.3, 0]) square([anneau_r_ext - anneau_r_int + 0.6, ep_plateau + 2]);
         // Passage des cosses sous chaque microrupteur
         for (a = angles_micro) rotate(a)
             translate([r_micro - micro_e / 2 - 0.3, -micro_l / 2 - 0.5, -1]) cube([micro_e + 0.6, micro_l + 1, ep_plateau + 2]);

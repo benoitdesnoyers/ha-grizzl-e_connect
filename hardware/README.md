@@ -41,7 +41,7 @@ dimensions des microrupteurs et de l'anneau de DEL.
 | Qté | Pièce | Notes |
 | --- | --- | --- |
 | 1 | ESP32-C3 Super Mini | |
-| 1 | Anneau WS2812B 24 DEL, Ø85–86 mm ext. / Ø70–72 mm int. (LED-RING-24 d'Abra) | Anneau générique. Pour un autre anneau, ajuster `anneau_r_ext` / `anneau_r_int` et `nombre_del` dans ESPHome |
+| 1 | Anneau WS2812B 24 DEL, Ø86 mm ext. / Ø72 mm int. (LED-RING-24 d'Abra) | Anneau générique. Pour un autre anneau, ajuster `anneau_r_ext` / `anneau_r_int` et `nombre_del` dans ESPHome |
 | 3 | Microrupteurs KW11 (20 × 10 × 6,4 mm) à levier | En parallèle |
 | 3 | Ressorts de compression, Ø ext. 6 mm, longueur libre ≈ 15 mm, légers (fil 0,4–0,5 mm) | Assortiment de petits ressorts. Autres tailles : ajuster `ressort_d_ext` / `ressort_l_libre` |
 | 1 | Bobine de TPU 95A naturel ou transparent | Pour la membrane (≈ 25 g). Variante : feuille de silicone translucide 0,5–1 mm découpée avec `gabarit-silicone.svg` |
@@ -192,7 +192,7 @@ bouton ne donne plus de nouvelles depuis 25 h.
    quand on règle la hauteur. Enfile un ressort sur chaque tige-guide et
    coiffe-le d'une pastille (tenon dans le ressort). Visse le plateau sur les
    poteaux. Soude les fils (DI, 5V, GND) au dos de l'anneau, passe-les
-   dans la fente en arc du logement, puis pose l'anneau en le tournant pour
+   dans la fente en arc du logement (toute la largeur, 26 mm de long), puis pose l'anneau en le tournant pour
    que ses pastilles soudées tombent au-dessus de la fente.
 3. Ajuste la hauteur des microrupteurs dans les fentes : posé sur le rebord
    du boîtier, une règle doit **à peine** toucher les leviers (les pastilles,
