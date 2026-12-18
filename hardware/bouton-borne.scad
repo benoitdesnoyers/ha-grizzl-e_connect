@@ -55,6 +55,10 @@ r_poteaux  = 55;    // rayon des poteaux du plateau
 micro_l    = 20;    // microrupteur type KW11 : 20 × 10 × 6,4 mm
 micro_e    = 6.4;
 entraxe_trous_micro = 9.5;
+ep_patte   = 4;     // patte des microrupteurs
+ecrou_m2   = 4.3;   // logement de l'écrou M2 (4 mm sur plats + jeu)
+prof_ecrou = 2.4;   // profondeur du logement : une vis M2 × 10 suffit
+                    // (microrupteur 6,4 + patte 1,6 + écrou 1,6 = 9,6 mm)
 course_max = 2.5;   // course avant la butée
 
 /* [Ressorts de rappel] */
@@ -134,12 +138,17 @@ module boitier() {
 // --- Plateau -------------------------------------------------------------------
 
 module patte_micro() {
-    // Patte verticale à fentes : le microrupteur se visse dessus (vis M2),
+    // Patte verticale à fentes : le microrupteur se visse dessus (vis M2 × 10),
     // la hauteur s'ajuste pour que le levier touche juste la feuille.
+    // Côté intérieur, une rainure hexagonale reçoit l'écrou et l'empêche de
+    // tourner ; il glisse avec la vis quand on règle la hauteur.
     difference() {
-        translate([-3, -12, 0]) cube([3, 24, 18]);
-        for (t = [-entraxe_trous_micro / 2, entraxe_trous_micro / 2])
-            hull() for (z = [5, 14]) translate([-4, t, z]) rotate([0, 90, 0]) cylinder(d = 2.2, h = 5, $fn = 24);
+        translate([-ep_patte, -12, 0]) cube([ep_patte, 24, 18]);
+        for (t = [-entraxe_trous_micro / 2, entraxe_trous_micro / 2]) {
+            hull() for (z = [5, 14]) translate([-ep_patte - 1, t, z]) rotate([0, 90, 0]) cylinder(d = 2.2, h = ep_patte + 2, $fn = 24);
+            hull() for (z = [5, 14]) translate([-ep_patte - 1, t, z]) rotate([0, 90, 0])
+                cylinder(d = ecrou_m2 / cos(30), h = prof_ecrou + 1, $fn = 6);
+        }
     }
 }
 

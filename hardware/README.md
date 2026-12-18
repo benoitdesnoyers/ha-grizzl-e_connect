@@ -49,7 +49,7 @@ dimensions des microrupteurs et de l'anneau de DEL.
 | 9 | Inserts filetés M3 à chaud | 6 pour la collerette, 3 pour les poteaux |
 | 6 | Vis M3 × 10 à tête cylindrique | Collerette |
 | 3 | Vis M3 × 6 | Plateau |
-| 6 | Vis M2 × 12 + écrous | Microrupteurs : la vis traverse le microrupteur (6,4 mm) et la patte (3 mm), puis l'écrou (1,6 mm) |
+| 6 | Vis M2 × 10 + écrous | Microrupteurs : l'écrou entre dans un logement de la patte |
 | 1 | Résistance 330 Ω | Ligne de données des DEL |
 | 1 | Condensateur 1000 µF 10 V | Du côté des piles, **avant** le transistor (voir Branchement) |
 | 3 | Piles AAA **au lithium** (Energizer Ultimate Lithium L92) | Prévues pour −40 °C. Pas d'alcalines (perdent beaucoup au froid et coulent), pas de NiMH (tension trop basse) |
@@ -186,7 +186,10 @@ bouton ne donne plus de nouvelles depuis 25 h.
 
 1. Insère les inserts filetés à chaud : 6 sur le rebord du boîtier, 3 dans les poteaux.
 2. Visse les microrupteurs sur les pattes du plateau, levier vers le haut,
-   cosses à travers les fentes. Enfile un ressort sur chaque tige-guide et
+   cosses à travers les fentes : vis M2 × 10 du côté du microrupteur, écrou
+   glissé dans le logement hexagonal, sur la face de la patte tournée vers
+   le centre. Le logement empêche l'écrou de tourner et le laisse glisser
+   quand on règle la hauteur. Enfile un ressort sur chaque tige-guide et
    coiffe-le d'une pastille (tenon dans le ressort). Visse le plateau sur les
    poteaux et pose l'anneau de DEL dans son logement.
 3. Ajuste la hauteur des microrupteurs dans les fentes : posé sur le rebord
