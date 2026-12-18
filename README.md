@@ -53,9 +53,15 @@ The `schedule_id` of a schedule or rate zone is an attribute of its switch.
 
 ## Installation
 
-Copy `custom_components/grizzl_e_connect` to your `config/custom_components/`
-folder (or link it), restart Home Assistant, then **Settings → Devices &
-services → Add integration → Grizzl-E Connect**.
+**With HACS** (as a custom repository; it isn't listed in the HACS store):
+HACS → ⋮ → **Custom repositories**, add
+`https://github.com/benoitdesnoyers/ha-grizzl-e_connect` with the type
+**Integration**, then download **Grizzl-E Connect** and restart Home Assistant.
+
+**Manually**: copy `custom_components/grizzl_e_connect` to your
+`config/custom_components/` folder (or link it) and restart Home Assistant.
+
+Then **Settings → Devices & services → Add integration → Grizzl-E Connect**.
 
 Accounts created with Google or Apple sign-in have no password and can't be
 used: create an email/password account and share the charger with it from
