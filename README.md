@@ -63,9 +63,18 @@ HACS → ⋮ → **Custom repositories**, add
 
 Then **Settings → Devices & services → Add integration → Grizzl-E Connect**.
 
-Accounts created with Google or Apple sign-in have no password and can't be
-used: create an email/password account and share the charger with it from
-the app.
+The integration asks how the account signs in:
+
+- **Email and password** (recommended): the most reliable. If your charger is
+  on a Google or Apple account, you can create an email/password account and
+  share the charger with it from the app.
+- **Google or Apple (refresh token)**: Home Assistant can't open the Google or
+  Apple sign-in itself, so you paste the app's `refreshToken`. Capture it with
+  a proxy such as Proxyman: sign out of the app, sign in again with Google or
+  Apple, and copy `refreshToken` from the sign-in response. The integration
+  renews it on its own afterwards. If the cloud refuses it (expired, or
+  replaced when the app signs in again), Home Assistant asks for a new one.
+  The token gives full access to the account: never share it.
 
 ## Development
 

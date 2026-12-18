@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import copy
 import json
 from unittest.mock import AsyncMock
@@ -35,11 +36,73 @@ DEV = "grizzl_e_grs123456"
 # --- config flow -----------------------------------------------------------------
 
 
-async def test_config_flow_success(hass: HomeAssistant, mock_client: AsyncMock) -> None:
+def _jwt(claims: dict) -> str:
+    payload = base64.urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip("=")
+    return f"eyJhbGciOiJIUzI1NiJ9.{payload}.sig"
+
+
+async def _start(hass: HomeAssistant, method: str) -> dict:
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
+    assert result["type"] is FlowResultType.MENU
+    assert set(result["menu_options"]) == {"password", "token"}
+    return await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": method}
+    )
+
+
+async def test_config_flow_token(hass: HomeAssistant, mock_client: AsyncMock) -> None:
+    """Google/Apple accounts: a refresh token captured from the app."""
+    mock_client.token = _jwt({"sub": "u42", "email": "[email protected]", "exp": 1})
+    result = await _start(hass, "token")
+    assert result["step_id"] == "token"
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"refresh_token": "  captured  "}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == "[email protected]"
+    assert result["result"].unique_id == "[email protected]"
+    assert result["data"] == {"token": mock_client.token, "refresh_token": "ref"}
+    mock_client.refresh.assert_awaited_once()
+    mock_client.login.assert_not_awaited()
+    await hass.async_block_till_done()
+
+
+async def test_config_flow_token_refused(hass: HomeAssistant, mock_client: AsyncMock) -> None:
+    mock_client.refresh.side_effect = GrizzlEAuthError
+    result = await _start(hass, "token")
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"refresh_token": "bad"}
+    )
     assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "invalid_token"}
+
+
+async def test_token_entry_reauth_asks_for_token(
+    hass: HomeAssistant, mock_client: AsyncMock
+) -> None:
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="[email protected]",
+        unique_id="[email protected]",
+        data={"token": "old", "refresh_token": "old-ref"},
+    )
+    entry.add_to_hass(hass)
+    result = await entry.start_reauth_flow(hass)
+    assert result["step_id"] == "reauth_token"
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"refresh_token": "new-ref"}
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reauth_successful"
+    assert entry.data == {"token": "tok", "refresh_token": "ref"}
+
+
+async def test_config_flow_success(hass: HomeAssistant, mock_client: AsyncMock) -> None:
+    result = await _start(hass, "password")
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "password"
 
     result = await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
     assert result["type"] is FlowResultType.CREATE_ENTRY
@@ -60,9 +123,7 @@ async def test_config_flow_errors(
     hass: HomeAssistant, mock_client: AsyncMock, error: type[Exception], key: str
 ) -> None:
     mock_client.login.side_effect = error
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": config_entries.SOURCE_USER}
-    )
+    result = await _start(hass, "password")
     result = await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": key}

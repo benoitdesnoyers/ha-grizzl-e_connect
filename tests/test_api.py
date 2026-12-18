@@ -16,6 +16,7 @@ from custom_components.grizzl_e_connect.api import (
     GrizzlENotVerifiedError,
     GrizzlESocialLoginError,
     GrizzlEStation,
+    token_identity,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -182,3 +183,30 @@ async def test_update_schedule_keeps_base_fields(
     assert price["extra"] == 1
     assert price["_id"] == "z1"
     assert (price["startHours"], price["endHours"], price["isSchedule"]) == (23, 6, True)
+
+
+async def test_refresh_keeps_token_when_not_rotated(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    aioclient_mock.post(REFRESH_URL, json={"token": "t2"})
+    client = _client(hass, token="old", refresh_token="r1")
+    await client.refresh()
+    assert client.token == "t2"
+    assert client.refresh_token == "r1"
+
+
+async def test_token_only_account_cannot_log_in(hass: HomeAssistant) -> None:
+    client = GrizzlEClient(async_get_clientsession(hass), None, None, refresh_token="r1")
+    with pytest.raises(GrizzlEAuthError):
+        await client.login()
+
+
+def test_token_identity() -> None:
+    import base64 as b64
+    import json as js
+
+    payload = b64.urlsafe_b64encode(js.dumps({"id": 7, "email": "[email protected]"}).encode())
+    token = "h." + payload.decode().rstrip("=") + ".s"
+    assert token_identity(token) == ("7", "[email protected]")
+    assert token_identity("not-a-jwt") == (None, None)
+    assert token_identity("a.!!!.c") == (None, None)

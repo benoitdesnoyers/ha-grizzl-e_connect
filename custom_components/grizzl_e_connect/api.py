@@ -11,6 +11,8 @@ This module only depends on aiohttp.
 from __future__ import annotations
 
 import asyncio
+import base64
+import binascii
 from collections.abc import Callable
 from dataclasses import dataclass, field
 import json
@@ -234,6 +236,28 @@ class GrizzlEStation:
 # --- client --------------------------------------------------------------------
 
 
+def token_identity(token: str | None) -> tuple[str | None, str | None]:
+    """Account id and email read from a JWT, without checking its signature.
+
+    Used only to name the config entry and avoid adding an account twice.
+    """
+    if not token or token.count(".") != 2:
+        return None, None
+    payload = token.split(".")[1]
+    try:
+        claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+    except (ValueError, binascii.Error):
+        return None, None
+    if not isinstance(claims, dict):
+        return None, None
+    account_id = next(
+        (str(claims[k]) for k in ("sub", "id", "_id", "userId", "clientId") if claims.get(k)),
+        None,
+    )
+    email = claims.get("email") if isinstance(claims.get("email"), str) else None
+    return account_id, email
+
+
 class GrizzlEClient:
     """Client for the Grizzl-E Connect cloud.
 
@@ -245,8 +269,8 @@ class GrizzlEClient:
     def __init__(
         self,
         session: aiohttp.ClientSession,
-        email: str,
-        password: str,
+        email: str | None,
+        password: str | None,
         *,
         token: str | None = None,
         refresh_token: str | None = None,
@@ -318,6 +342,9 @@ class GrizzlEClient:
 
     async def login(self) -> None:
         """Log in with the email and password."""
+        if not self._email or not self._password:
+            # Google/Apple account: only the refresh token can renew access
+            raise GrizzlEAuthError("No password for this account: a new refresh token is needed")
         status, data, text = await self._send(
             "POST",
             "/client/auth/login",
@@ -367,7 +394,8 @@ class GrizzlEClient:
         if not isinstance(data, dict) or not data.get("token"):
             raise GrizzlEApiError("Unexpected auth response")
         self.token = data["token"]
-        self.refresh_token = data.get("refreshToken")
+        # Keep the current refresh token if the cloud doesn't issue a new one
+        self.refresh_token = data.get("refreshToken") or self.refresh_token
         if self._on_tokens_updated:
             self._on_tokens_updated(self.token, self.refresh_token)
 

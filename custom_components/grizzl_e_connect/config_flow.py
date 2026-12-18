@@ -26,6 +26,7 @@ from .api import (
     GrizzlEError,
     GrizzlENotVerifiedError,
     GrizzlESocialLoginError,
+    token_identity,
 )
 from .const import (
     CONF_REFRESH_TOKEN,
@@ -45,6 +46,18 @@ USER_SCHEMA = vol.Schema(
     }
 )
 REAUTH_SCHEMA = vol.Schema({vol.Required(CONF_PASSWORD): str})
+TOKEN_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_REFRESH_TOKEN): selector.TextSelector(
+            selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+        )
+    }
+)
+
+
+def _is_token_entry(entry: ConfigEntry) -> bool:
+    """Google/Apple accounts are stored without a password."""
+    return not entry.data.get(CONF_PASSWORD)
 
 
 class GrizzlEConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -63,8 +76,21 @@ class GrizzlEConfigFlow(ConfigFlow, domain=DOMAIN):
     async def _validate(self, email: str, password: str) -> dict[str, str]:
         """Try to log in and list stations. Return form errors."""
         client = GrizzlEClient(async_get_clientsession(self.hass), email, password)
+        return await self._check(client, client.login)
+
+    async def _validate_token(self, refresh_token: str) -> dict[str, str]:
+        """Exchange a refresh token captured from the app, then list stations."""
+        client = GrizzlEClient(
+            async_get_clientsession(self.hass), None, None, refresh_token=refresh_token
+        )
+        errors = await self._check(client, client.refresh)
+        if errors.get("base") == "invalid_auth":
+            return {"base": "invalid_token"}
+        return errors
+
+    async def _check(self, client: GrizzlEClient, authenticate: Any) -> dict[str, str]:
         try:
-            await client.login()
+            await authenticate()
             await client.get_stations()
         except GrizzlESocialLoginError:
             return {"base": "social_login"}
@@ -83,7 +109,13 @@ class GrizzlEConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Ask for the Grizzl-E Connect account."""
+        """Choose how the account signs in."""
+        return self.async_show_menu(step_id="user", menu_options=["password", "token"])
+
+    async def async_step_password(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for the Grizzl-E Connect email and password."""
         errors: dict[str, str] = {}
         if user_input is not None:
             email = user_input[CONF_EMAIL].strip()
@@ -100,16 +132,53 @@ class GrizzlEConfigFlow(ConfigFlow, domain=DOMAIN):
                     },
                 )
         return self.async_show_form(
-            step_id="user",
+            step_id="password",
             data_schema=self.add_suggested_values_to_schema(USER_SCHEMA, user_input),
             errors=errors,
         )
 
+    async def async_step_token(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Google or Apple account: paste a refresh token captured from the app."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            errors = await self._validate_token(user_input[CONF_REFRESH_TOKEN].strip())
+            if not errors:
+                account_id, email = token_identity(self._tokens[CONF_TOKEN])
+                if account_id or email:
+                    await self.async_set_unique_id((email or account_id).lower())
+                    self._abort_if_unique_id_configured()
+                return self.async_create_entry(
+                    title=email or "Grizzl-E Connect (Google/Apple)",
+                    data=dict(self._tokens),
+                )
+        return self.async_show_form(step_id="token", data_schema=TOKEN_SCHEMA, errors=errors)
+
     async def async_step_reauth(
         self, entry_data: Mapping[str, Any]
     ) -> ConfigFlowResult:
-        """Start reauthentication when the password was refused."""
+        """Start reauthentication when the password or token was refused."""
+        if _is_token_entry(self._get_reauth_entry()):
+            return await self.async_step_reauth_token()
         return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_token(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for a new refresh token."""
+        entry = self._get_reauth_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            errors = await self._validate_token(user_input[CONF_REFRESH_TOKEN].strip())
+            if not errors:
+                return self.async_update_reload_and_abort(entry, data_updates=self._tokens)
+        return self.async_show_form(
+            step_id="reauth_token",
+            data_schema=TOKEN_SCHEMA,
+            description_placeholders={"account": entry.title},
+            errors=errors,
+        )
 
     async def async_step_reauth_confirm(
         self, user_input: dict[str, Any] | None = None
@@ -138,6 +207,8 @@ class GrizzlEConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         """Change the account or password without removing the integration."""
         entry = self._get_reconfigure_entry()
+        if _is_token_entry(entry):
+            return await self.async_step_reconfigure_token()
         errors: dict[str, str] = {}
         if user_input is not None:
             email = user_input[CONF_EMAIL].strip()
@@ -162,6 +233,31 @@ class GrizzlEConfigFlow(ConfigFlow, domain=DOMAIN):
                 USER_SCHEMA, user_input or {CONF_EMAIL: entry.data[CONF_EMAIL]}
             ),
             errors=errors,
+        )
+
+
+    async def async_step_reconfigure_token(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Replace the refresh token of a Google/Apple account."""
+        entry = self._get_reconfigure_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            errors = await self._validate_token(user_input[CONF_REFRESH_TOKEN].strip())
+            if not errors:
+                account_id, email = token_identity(self._tokens[CONF_TOKEN])
+                new_id = (email or account_id or "").lower() or entry.unique_id
+                if new_id != entry.unique_id:
+                    await self.async_set_unique_id(new_id)
+                    self._abort_if_unique_id_configured()
+                return self.async_update_reload_and_abort(
+                    entry,
+                    unique_id=new_id,
+                    title=email or entry.title,
+                    data_updates=self._tokens,
+                )
+        return self.async_show_form(
+            step_id="reconfigure_token", data_schema=TOKEN_SCHEMA, errors=errors
         )
 
 

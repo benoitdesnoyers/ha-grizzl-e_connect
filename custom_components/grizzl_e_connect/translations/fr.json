@@ -3,10 +3,25 @@
     "step": {
       "user": {
         "title": "Compte Grizzl-E Connect",
+        "description": "Comment ce compte se connecte-t-il dans l'application ?",
+        "menu_options": {
+          "password": "Courriel et mot de passe",
+          "token": "Google ou Apple (jeton de rafraîchissement)"
+        }
+      },
+      "password": {
+        "title": "Compte Grizzl-E Connect",
         "description": "Connecte-toi avec le compte utilisé dans l'application Grizzl-E Connect.",
         "data": {
           "email": "Courriel",
           "password": "Mot de passe"
+        }
+      },
+      "token": {
+        "title": "Compte Google ou Apple",
+        "description": "Home Assistant ne peut pas ouvrir la connexion Google ou Apple lui-même. Colle le jeton de rafraîchissement (`refreshToken`) de l'application : avec Proxyman sur ton téléphone, déconnecte-toi de l'application, reconnecte-toi avec Google ou Apple, puis copie `refreshToken` dans la réponse de la requête de connexion. Ce jeton donne accès au compte : ne le partage avec personne.",
+        "data": {
+          "refresh_token": "Jeton de rafraîchissement"
         }
       },
       "reauth_confirm": {
@@ -16,21 +31,36 @@
           "password": "Mot de passe"
         }
       },
+      "reauth_token": {
+        "title": "Nouveau jeton",
+        "description": "Le jeton de {account} a expiré ou a été refusé. Capture un nouveau `refreshToken` dans l'application (déconnexion, puis reconnexion avec Google ou Apple) et colle-le ici.",
+        "data": {
+          "refresh_token": "Jeton de rafraîchissement"
+        }
+      },
       "reconfigure": {
         "title": "Changer de compte Grizzl-E Connect",
-        "description": "Modifie le compte utilisé par Home Assistant. Les comptes créés avec Google ou Apple ne peuvent pas être utilisés.",
+        "description": "Modifie le compte utilisé par Home Assistant.",
         "data": {
           "email": "Courriel",
           "password": "Mot de passe"
+        }
+      },
+      "reconfigure_token": {
+        "title": "Remplacer le jeton",
+        "description": "Colle un nouveau `refreshToken` capturé dans l'application.",
+        "data": {
+          "refresh_token": "Jeton de rafraîchissement"
         }
       }
     },
     "error": {
       "invalid_auth": "Courriel ou mot de passe invalide.",
-      "social_login": "Ce compte se connecte avec Google ou Apple et n'a pas de mot de passe. Crée un compte Grizzl-E Connect avec courriel et mot de passe, partage-lui la borne depuis l'application, puis utilise ce compte ici.",
+      "social_login": "Ce compte se connecte avec Google ou Apple et n'a pas de mot de passe. Recommence et choisis « Google ou Apple (jeton de rafraîchissement) », ou utilise un compte avec courriel et mot de passe avec qui la borne est partagée.",
       "cannot_connect": "Impossible de joindre les serveurs Grizzl-E Connect.",
       "unknown": "Erreur inattendue, voir les journaux.",
-      "not_verified": "L'adresse courriel de ce compte n'est pas encore vérifiée. Termine la vérification dans l'application Grizzl-E Connect, puis réessaie."
+      "not_verified": "L'adresse courriel de ce compte n'est pas encore vérifiée. Termine la vérification dans l'application Grizzl-E Connect, puis réessaie.",
+      "invalid_token": "Ce jeton a été refusé. Il a peut-être expiré ou été mal copié : capture-en un nouveau."
     },
     "abort": {
       "already_configured": "Ce compte est déjà configuré.",

@@ -34,8 +34,8 @@ def create_client(hass: HomeAssistant, entry: ConfigEntry) -> GrizzlEClient:
 
     return GrizzlEClient(
         async_get_clientsession(hass),
-        entry.data[CONF_EMAIL],
-        entry.data[CONF_PASSWORD],
+        entry.data.get(CONF_EMAIL),
+        entry.data.get(CONF_PASSWORD),
         token=entry.data.get(CONF_TOKEN),
         refresh_token=entry.data.get(CONF_REFRESH_TOKEN),
         on_tokens_updated=tokens_updated,

@@ -3,10 +3,25 @@
     "step": {
       "user": {
         "title": "Grizzl-E Connect account",
+        "description": "How does this account sign in to the app?",
+        "menu_options": {
+          "password": "Email and password",
+          "token": "Google or Apple (refresh token)"
+        }
+      },
+      "password": {
+        "title": "Grizzl-E Connect account",
         "description": "Sign in with the account used in the Grizzl-E Connect app.",
         "data": {
           "email": "Email",
           "password": "Password"
+        }
+      },
+      "token": {
+        "title": "Google or Apple account",
+        "description": "Home Assistant can't open the Google or Apple sign-in itself. Paste the app's refresh token (`refreshToken`): with Proxyman on your phone, sign out of the app, sign in again with Google or Apple, then copy `refreshToken` from the sign-in response. This token gives access to the account: don't share it.",
+        "data": {
+          "refresh_token": "Refresh token"
         }
       },
       "reauth_confirm": {
@@ -16,21 +31,36 @@
           "password": "Password"
         }
       },
+      "reauth_token": {
+        "title": "New token",
+        "description": "The token for {account} expired or was refused. Capture a new `refreshToken` from the app (sign out, then sign in again with Google or Apple) and paste it here.",
+        "data": {
+          "refresh_token": "Refresh token"
+        }
+      },
       "reconfigure": {
         "title": "Change the Grizzl-E Connect account",
-        "description": "Update the account used by Home Assistant. Accounts created with Google or Apple sign-in can't be used.",
+        "description": "Change the account Home Assistant uses.",
         "data": {
           "email": "Email",
           "password": "Password"
+        }
+      },
+      "reconfigure_token": {
+        "title": "Replace the token",
+        "description": "Paste a new `refreshToken` captured from the app.",
+        "data": {
+          "refresh_token": "Refresh token"
         }
       }
     },
     "error": {
       "invalid_auth": "Invalid email or password.",
-      "social_login": "This account signs in with Google or Apple and has no password. Create a Grizzl-E Connect account with an email and password, share the charger with it from the app, then use that account here.",
+      "social_login": "This account signs in with Google or Apple and has no password. Start again and choose “Google or Apple (refresh token)”, or use an email and password account the charger is shared with.",
       "cannot_connect": "Could not reach the Grizzl-E Connect servers.",
       "unknown": "Unexpected error, see the logs.",
-      "not_verified": "This account's email address isn't verified yet. Finish the verification in the Grizzl-E Connect app, then try again."
+      "not_verified": "This account's email address isn't verified yet. Finish the verification in the Grizzl-E Connect app, then try again.",
+      "invalid_token": "This token was refused. It may have expired or been copied incorrectly: capture a new one."
     },
     "abort": {
       "already_configured": "This account is already configured.",
