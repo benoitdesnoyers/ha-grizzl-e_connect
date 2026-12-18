@@ -49,7 +49,7 @@ dimensions des microrupteurs et de l'anneau de DEL.
 | 9 | Inserts filetés M3 à chaud | 6 pour la collerette, 3 pour les poteaux |
 | 6 | Vis M3 × 10 à tête cylindrique | Collerette |
 | 3 | Vis M3 × 6 | Plateau |
-| 6 | Vis M2 × 8 + écrous | Microrupteurs |
+| 6 | Vis M2 × 12 + écrous | Microrupteurs : la vis traverse le microrupteur (6,4 mm) et la patte (3 mm), puis l'écrou (1,6 mm) |
 | 1 | Résistance 330 Ω | Ligne de données des DEL |
 | 1 | Condensateur 1000 µF 10 V | Du côté des piles, **avant** le transistor (voir Branchement) |
 | 3 | Piles AAA **au lithium** (Energizer Ultimate Lithium L92) | Prévues pour −40 °C. Pas d'alcalines (perdent beaucoup au froid et coulent), pas de NiMH (tension trop basse) |
