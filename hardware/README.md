@@ -18,6 +18,7 @@ Trois ressorts guidés le font remonter, et leurs tiges limitent la course
 | --- | --- | --- | --- |
 | Boîtier | `stl/boitier.stl` | PETG | Fond sur le plateau |
 | Plateau | `stl/plateau.stl` | PETG | À plat |
+| Équerres de microrupteur (× 3) | `stl/support-micro.stl` | PETG | Déjà retournée (semelle sur le plateau de l'imprimante) |
 | Collerette | `stl/collerette.stl` | PETG | Déjà retournée (dessus sur le plateau) |
 | Capuchon | `stl/capuchon.stl` | **PETG blanc ou naturel** | Déjà retourné (dessus sur le plateau) |
 | Pastilles de ressort (× 3) | `stl/pastille.stl` | PETG ou PLA | Déjà retournée |
@@ -42,14 +43,15 @@ dimensions des microrupteurs et de l'anneau de DEL.
 | --- | --- | --- |
 | 1 | ESP32-C3 Super Mini | |
 | 1 | Anneau WS2812B 24 DEL, Ø86 mm ext. / Ø72 mm int. (LED-RING-24 d'Abra) | Anneau générique. Pour un autre anneau, ajuster `anneau_r_ext` / `anneau_r_int` et `nombre_del` dans ESPHome |
-| 3 | Microrupteurs KW11 (20 × 10 × 6,4 mm) à levier | En parallèle |
+| 3 | Microrupteurs KW11 (20 × 10 × 6,4 mm) à levier **avec roulette** | En parallèle. Mesurés : 16 mm du centre des vis au dessus de la roulette, 2,5 mm au dessous du corps (`micro_trou_dessus` / `micro_trou_dessous`) |
 | 3 | Ressorts de compression, Ø ext. 6 mm, longueur libre ≈ 15 mm, légers (fil 0,4–0,5 mm) | Assortiment de petits ressorts. Autres tailles : ajuster `ressort_d_ext` / `ressort_l_libre` |
 | 1 | Bobine de TPU 95A naturel ou transparent | Pour la membrane (≈ 25 g). Variante : feuille de silicone translucide 0,5–1 mm découpée avec `gabarit-silicone.svg` |
 | — | Silicone ou colle chaude | Bouche le trou du presse-étoupe, devenu inutile |
 | 9 | Inserts filetés M3 à chaud | 6 pour la collerette, 3 pour les poteaux |
 | 6 | Vis M3 × 10 à tête cylindrique | Collerette |
-| 3 | Vis M3 × 6 | Plateau |
-| 6 | Vis M2 × 10 + écrous | Microrupteurs : l'écrou entre dans un logement de la patte |
+| 3 | Vis M3 × 6 | Plateau. Pas plus longues : elles toucheraient le fond des poteaux avant de serrer |
+| 12 | Vis M2 × 10 + écrous | 6 pour les microrupteurs, 6 pour les équerres ; les écrous entrent dans des logements |
+| 2 ou 3 | Vis M2 × 6 + écrous | Anneau de DEL |
 | 1 | Résistance 330 Ω | Ligne de données des DEL |
 | 1 | Condensateur 1000 µF 10 V | Du côté des piles, **avant** le transistor (voir Branchement) |
 | 3 | Piles AAA **au lithium** (Energizer Ultimate Lithium L92) | Prévues pour −40 °C. Pas d'alcalines (perdent beaucoup au froid et coulent), pas de NiMH (tension trop basse) |
@@ -185,19 +187,29 @@ bouton ne donne plus de nouvelles depuis 25 h.
 ## Montage
 
 1. Insère les inserts filetés à chaud : 6 sur le rebord du boîtier, 3 dans les poteaux.
-2. Visse les microrupteurs sur les pattes du plateau, levier vers le haut,
-   cosses à travers les fentes : vis M2 × 10 du côté du microrupteur, écrou
-   glissé dans le logement hexagonal, sur la face de la patte tournée vers
-   le centre. Le logement empêche l'écrou de tourner et le laisse glisser
-   quand on règle la hauteur. Enfile un ressort sur chaque tige-guide et
-   coiffe-le d'une pastille (tenon dans le ressort). Visse le plateau sur les
-   poteaux. Soude les fils (DI, 5V, GND) au dos de l'anneau, passe-les
-   dans la fente en arc du logement (toute la largeur, 26 mm de long), puis pose l'anneau en le tournant pour
-   que ses pastilles soudées tombent au-dessus de la fente.
+2. Prépare le plateau **hors du boîtier** :
+   - Visse chaque microrupteur sur la face plate d'une équerre, roulette vers
+     le haut, vis au milieu des fentes : vis M2 × 10 du côté du microrupteur,
+     écrou glissé dans la rainure hexagonale.
+   - Descends l'équerre dans une encoche du plateau, microrupteur vers
+     l'extérieur, semelle à plat sur le dessus. Passe deux vis M2 × 10 **par
+     dessous** (têtes noyées), écrous dans les logements du dessus.
+   - Soude les fils (DI, 5V, GND) au dos de l'anneau, passe-les dans la fente
+     en arc et pose l'anneau. Ses trous de vis doivent tomber sur ceux du
+     plateau (deux positions possibles, à 180°). Visse-le en M2 × 6, écrous
+     dessous : les deux trous opposés suffisent. Laisse vide celui qui est
+     au-dessus du boîtier de piles (315°), l'écrou y toucherait. Le 4e trou de
+     l'anneau tombe dans la fente des fils et ne sert pas.
+   - Visse le plateau sur les poteaux (M3 × 6), enfile un ressort sur chaque
+     tige-guide et coiffe-le d'une pastille (tenon dans le ressort).
+
+![Plateau équipé](apercus/plateau.png)
+
 3. Ajuste la hauteur des microrupteurs dans les fentes : posé sur le rebord
-   du boîtier, une règle doit **à peine** toucher les leviers (les pastilles,
+   du boîtier, une règle doit **à peine** toucher les roulettes (les pastilles,
    elles, la touchent franchement). Les rupteurs doivent cliquer quand on
-   enfonce la règle d'environ 1,5 mm, avant la butée à 2,5 mm. Le capuchon de
+   enfonce la règle d'environ 1,5 mm, avant la butée à 2,5 mm. Pour régler
+   (± 1,5 mm), ressors le plateau : les vis sont accessibles par les encoches. Le capuchon de
    Ø140 pèse environ 60 g : choisis des ressorts un peu plus fermes si le
    retour est mou.
 4. Retire la DEL d'alimentation du Super Mini (voir plus haut), flashe-le

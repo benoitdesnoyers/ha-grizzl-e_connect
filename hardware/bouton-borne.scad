@@ -5,6 +5,7 @@
 //
 //   "boitier"   : fond fixé au mur, contient l'ESP32 et le plateau   (ASA / PETG)
 //   "plateau"   : porte l'anneau de DEL et les 3 microrupteurs       (PETG)
+//   "support"   : équerre de microrupteur, à imprimer en 3 exemplaires (PETG)
 //   "collerette": serre la feuille de silicone et retient le capuchon (ASA / PETG)
 //   "capuchon"  : la partie qu'on appuie, translucide                 (PETG blanc/naturel)
 //   "pastille"  : coiffe de ressort, à imprimer en 3 exemplaires     (PETG)
@@ -55,7 +56,15 @@ r_poteaux  = 55;    // rayon des poteaux du plateau
 micro_l    = 20;    // microrupteur type KW11 : 20 × 10 × 6,4 mm
 micro_e    = 6.4;
 entraxe_trous_micro = 9.5;
+micro_trou_dessus  = 16;   // du centre des vis au dessus de la roulette, au repos (mesuré)
+micro_trou_dessous = 2.5;  // du centre des vis au dessous du corps (mesuré)
+reglage_micro = 1.5;       // réglage en hauteur, de chaque côté de la position prévue
 ep_patte   = 4;     // patte des microrupteurs
+l_support  = 24;    // largeur de l'équerre
+ep_support = 3;     // épaisseur de la semelle, posée sur le plateau
+r_vis_support = 57; // rayon des 2 vis M2 × 10 qui tiennent l'équerre
+entraxe_support = 16;
+prof_tete_m2 = 1.7; // tête de vis M2 noyée sous le plateau
 ecrou_m2   = 4.3;   // logement de l'écrou M2 (4 mm sur plats + jeu)
 prof_ecrou = 2.4;   // profondeur du logement : une vis M2 × 10 suffit
                     // (microrupteur 6,4 + patte 1,6 + écrou 1,6 = 9,6 mm)
@@ -74,6 +83,12 @@ anneau_r_ext = 43;  // anneau 24 DEL : Ø86 ext. / Ø72 int.
 anneau_r_int = 36;
 angle_fils_anneau = 135;  // fente pour les fils de l'anneau (sous ses pastilles)
 long_fils_anneau  = 26;   // longueur de la fente (mm, au milieu de la rainure)
+// Trous de vis M2 de l'anneau, relevés sur photo (rayon ± 0,5 mm : trous oblongs).
+// L'anneau a un 4e trou à 135°, qui tombe dans la fente des fils.
+angles_vis_anneau = [30, 210, 315];
+r_vis_anneau   = 41.1;
+d_vis_anneau   = 2.4;
+jeu_vis_anneau = 0.6;     // allongement radial, de chaque côté
 
 /* [Fixations] */
 n_vis      = 6;     // vis M3 collerette → boîtier
@@ -94,6 +109,7 @@ angles_poteaux = [60, 180, 300];
 angles_ressorts = [90, 210, 330];
 // Hauteurs dérivées (la feuille repose sur le rebord, à z = h_boitier)
 z_dessous_pastille = h_boitier - pastille_ep;          // appui du ressort
+z_trou_micro = h_boitier - micro_trou_dessus;           // la roulette touche juste la feuille
 z_tige = h_boitier - 0.6 - course_max;                  // haut de la tige = butée
 
 // --- Boîtier -------------------------------------------------------------------
@@ -139,17 +155,30 @@ module boitier() {
 
 // --- Plateau -------------------------------------------------------------------
 
-module patte_micro() {
-    // Patte verticale à fentes : le microrupteur se visse dessus (vis M2 × 10),
-    // la hauteur s'ajuste pour que le levier touche juste la feuille.
-    // Côté intérieur, une rainure hexagonale reçoit l'écrou et l'empêche de
-    // tourner ; il glisse avec la vis quand on règle la hauteur.
+// Équerre d'un microrupteur (repère : x = 0 sur la face du rupteur, z = 0 au fond
+// du boîtier). Avec leur roulette, les microrupteurs doivent descendre à travers le
+// plateau : leurs vis arrivent à la hauteur de son dessous. L'équerre est donc une
+// pièce à part, dont la semelle s'appuie sur le plateau et reprend l'effort d'appui.
+module support_micro() {
+    x_vis = r_vis_support - (r_micro - micro_e / 2);
+    z_bas = z_trou_micro - reglage_micro - 4;
     difference() {
-        translate([-ep_patte, -12, 0]) cube([ep_patte, 24, 18]);
-        for (t = [-entraxe_trous_micro / 2, entraxe_trous_micro / 2]) {
-            hull() for (z = [5, 14]) translate([-ep_patte - 1, t, z]) rotate([0, 90, 0]) cylinder(d = 2.2, h = ep_patte + 2, $fn = 24);
-            hull() for (z = [5, 14]) translate([-ep_patte - 1, t, z]) rotate([0, 90, 0])
-                cylinder(d = ecrou_m2 / cos(30), h = prof_ecrou + 1, $fn = 6);
+        union() {
+            translate([-ep_patte, -l_support / 2, z_bas])
+                cube([ep_patte, l_support, z_dessus_plateau + ep_support - z_bas]);
+            translate([x_vis - 4, -l_support / 2, z_dessus_plateau]) cube([-x_vis + 4, l_support, ep_support]);
+        }
+        // Fentes de réglage ; rainure hexagonale pour l'écrou côté intérieur
+        for (t = [-1, 1] * entraxe_trous_micro / 2) {
+            hull() for (d = [-1, 1] * reglage_micro) translate([-ep_patte - 1, t, z_trou_micro + d])
+                rotate([0, 90, 0]) cylinder(d = 2.2, h = ep_patte + 2, $fn = 24);
+            hull() for (d = [-1, 1] * reglage_micro) translate([-ep_patte - 1, t, z_trou_micro + d])
+                rotate([0, 90, 0]) cylinder(d = ecrou_m2 / cos(30), h = prof_ecrou + 1, $fn = 6);
+        }
+        // Vis de la semelle : tête sous le plateau, écrou dans un logement sur le dessus
+        for (t = [-1, 1] * entraxe_support / 2) translate([x_vis, t, z_dessus_plateau]) {
+            translate([0, 0, -1]) cylinder(d = 2.4, h = ep_support + 2, $fn = 24);
+            translate([0, 0, ep_support - 1.2]) cylinder(d = ecrou_m2 / cos(30), h = 2, $fn = 6);
         }
     }
 }
@@ -158,9 +187,6 @@ module plateau() {
     difference() {
         union() {
             cylinder(r = r_int - jeu, h = ep_plateau);
-            // Pattes des microrupteurs (côté intérieur du rupteur)
-            for (a = angles_micro) rotate(a)
-                translate([r_micro - micro_e / 2, 0, ep_plateau]) patte_micro();
             // Ressorts : assise + tige-guide (la tige sert de butée de course)
             for (a = angles_ressorts) rotate(a) translate([r_micro, 0, 0]) {
                 cylinder(d = ressort_d_ext + 3, h = ep_plateau + 0.8);
@@ -181,9 +207,19 @@ module plateau() {
         rotate(angle_fils_anneau - arc_fils / 2) translate([0, 0, -1])
             rotate_extrude(angle = arc_fils, $fn = 120)
                 translate([anneau_r_int - 0.3, 0]) square([anneau_r_ext - anneau_r_int + 0.6, ep_plateau + 2]);
-        // Passage des cosses sous chaque microrupteur
-        for (a = angles_micro) rotate(a)
-            translate([r_micro - micro_e / 2 - 0.3, -micro_l / 2 - 0.5, -1]) cube([micro_e + 0.6, micro_l + 1, ep_plateau + 2]);
+        // Encoches ouvertes sur le bord : l'équerre et le microrupteur y descendent,
+        // et le tournevis atteint les vis du microrupteur par le côté
+        for (a = angles_micro) rotate(a) {
+            translate([r_micro - micro_e / 2 - ep_patte - 0.4, -l_support / 2 - 0.5, -1])
+                cube([r_int, l_support + 1, ep_plateau + 2]);
+            for (t = [-1, 1] * entraxe_support / 2) translate([r_vis_support, t, -1]) {
+                cylinder(d = 2.4, h = ep_plateau + 2, $fn = 24);
+                cylinder(d = 4.6, h = prof_tete_m2 + 1, $fn = 32);
+            }
+        }
+        // Vis de l'anneau de DEL (M2, écrou sous le plateau)
+        for (a = angles_vis_anneau) rotate(a) hull() for (d = [-1, 1] * jeu_vis_anneau)
+            translate([r_vis_anneau + d, 0, -1]) cylinder(d = d_vis_anneau, h = ep_plateau + 2, $fn = 24);
         // Vis vers les poteaux
         for (a = angles_poteaux) rotate(a) translate([r_poteaux, 0, -1]) {
             cylinder(d = d_passage, h = ep_plateau + 2);
@@ -296,8 +332,16 @@ module gabarit() {
 // --- Vue d'assemblage ----------------------------------------------------------
 
 module microrupteur_factice() {
-    color("dimgray") translate([0, -micro_l / 2, 0]) cube([micro_e, micro_l, 10]);
-    color("silver") translate([1, -micro_l / 2 + 2, 10]) rotate([0, 0, 0]) cube([1, micro_l - 4, 3.5]);
+    // z = 0 au centre des vis ; levier à roulette au repos
+    color("dimgray") translate([0, -micro_l / 2, -micro_trou_dessous]) cube([micro_e, micro_l, 10]);
+    color("silver") for (y = [-8, 0, 8]) translate([micro_e / 2 - 1.5, y - 0.3, -micro_trou_dessous - 6]) cube([3, 0.6, 6]);
+    color("silver") for (t = [-1, 1] * entraxe_trous_micro / 2) translate([micro_e, t, 0])
+        rotate([0, 90, 0]) cylinder(d = 3.8, h = 1.6, $fn = 24);
+    color("red") translate([micro_e / 2 - 2, 8, micro_trou_dessus - 2.4]) rotate([0, 90, 0]) cylinder(d = 4.8, h = 4, $fn = 32);
+    color("silver") hull() {
+        translate([micro_e / 2 - 2, -7, 8]) cube([4, 0.4, 0.4]);
+        translate([micro_e / 2 - 2, 8, micro_trou_dessus - 5]) cube([4, 0.4, 0.4]);
+    }
 }
 
 module assemblage(eclate = 25) {
@@ -305,7 +349,10 @@ module assemblage(eclate = 25) {
     color("gainsboro") translate([0, 0, z_plateau + eclate * 0.3]) {
         plateau();
         for (a = angles_micro) rotate(a)
-            translate([r_micro - micro_e / 2, 0, ep_plateau]) microrupteur_factice();
+            translate([r_micro - micro_e / 2, 0, -z_plateau]) {
+                support_micro();
+                translate([0, 0, z_trou_micro]) microrupteur_factice();
+            }
         for (a = angles_ressorts) rotate(a) translate([r_micro, 0, ep_plateau + 0.8]) {
             color("silver") difference() {
                 cylinder(d = ressort_d_ext, h = z_dessous_pastille - z_plateau - ep_plateau - 0.8 - eclate * 0.3 + eclate * 0.8, $fn = 32);
@@ -328,6 +375,7 @@ module assemblage(eclate = 25) {
 
 if (piece == "boitier") boitier();
 else if (piece == "plateau") plateau();
+else if (piece == "support") rotate([180, 0, 0]) translate([0, 0, -z_dessus_plateau - ep_support]) support_micro();
 else if (piece == "collerette") rotate([180, 0, 0]) translate([0, 0, -h_collerette]) collerette();
 else if (piece == "capuchon") rotate([180, 0, 0]) translate([0, 0, -h_bouton]) capuchon();
 else if (piece == "pastille") rotate([180, 0, 0]) translate([0, 0, -pastille_ep]) pastille();
