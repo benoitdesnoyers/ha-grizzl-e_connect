@@ -51,7 +51,7 @@ dimensions des microrupteurs et de l'anneau de DEL.
 | 6 | Vis M3 × 10 à tête cylindrique | Collerette |
 | 3 | Vis M3 × 6 | Plateau. Pas plus longues : elles toucheraient le fond des poteaux avant de serrer |
 | 12 | Vis M2 × 10 + écrous | 6 pour les microrupteurs, 6 pour les équerres ; les écrous entrent dans des logements |
-| 2 ou 3 | Vis M2 × 6 + écrous | Anneau de DEL |
+| 4 | Vis M2 × 6 + écrous | Anneau de DEL |
 | 1 | Résistance 330 Ω | Ligne de données des DEL |
 | 1 | Condensateur 1000 µF 10 V | Du côté des piles, **avant** le transistor (voir Branchement) |
 | 3 | Piles AAA **au lithium** (Energizer Ultimate Lithium L92) | Prévues pour −40 °C. Pas d'alcalines (perdent beaucoup au froid et coulent), pas de NiMH (tension trop basse) |
@@ -191,15 +191,15 @@ bouton ne donne plus de nouvelles depuis 25 h.
    - Visse chaque microrupteur sur la face plate d'une équerre, roulette vers
      le haut, vis au milieu des fentes : vis M2 × 10 du côté du microrupteur,
      écrou glissé dans la rainure hexagonale.
-   - Descends l'équerre dans une encoche du plateau, microrupteur vers
-     l'extérieur, semelle à plat sur le dessus. Passe deux vis M2 × 10 **par
+   - Pose l'équerre **sur le dessus** du plateau : semelle à plat dessus, partie
+     verticale qui descend dans l'encoche, microrupteur vers l'extérieur. Passe deux vis M2 × 10 **par
      dessous** (têtes noyées), écrous dans les logements du dessus.
-   - Soude les fils (DI, 5V, GND) au dos de l'anneau, passe-les dans la fente
-     en arc et pose l'anneau. Ses trous de vis doivent tomber sur ceux du
-     plateau (deux positions possibles, à 180°). Visse-le en M2 × 6, écrous
-     dessous : les deux trous opposés suffisent. Laisse vide celui qui est
-     au-dessus du boîtier de piles (315°), l'écrou y toucherait. Le 4e trou de
-     l'anneau tombe dans la fente des fils et ne sert pas.
+   - Soude les fils (DI, 5V, GND) au dos de l'anneau et passe-les dans une des
+     deux fentes en arc, situées entre les trous de vis. Aligne les 4 trous de
+     l'anneau sur ceux du plateau (deux positions possibles, à 180° : choisis
+     celle où les pastilles soudées sont au-dessus d'une fente). Visse en
+     M2 × 6, écrous dessous. Avec un 2e boîtier de piles, laisse vide le trou
+     situé au-dessus de lui.
    - Visse le plateau sur les poteaux (M3 × 6), enfile un ressort sur chaque
      tige-guide et coiffe-le d'une pastille (tenon dans le ressort).
 

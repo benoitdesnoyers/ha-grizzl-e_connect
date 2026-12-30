@@ -81,11 +81,15 @@ pastille_tenon  = 3;    // longueur du tenon qui entre dans le ressort
 /* [Anneau de DEL WS2812] */
 anneau_r_ext = 43;  // anneau 24 DEL : Ø86 ext. / Ø72 int.
 anneau_r_int = 36;
-angle_fils_anneau = 135;  // fente pour les fils de l'anneau (sous ses pastilles)
-long_fils_anneau  = 26;   // longueur de la fente (mm, au milieu de la rainure)
 // Trous de vis M2 de l'anneau, relevés sur photo (rayon ± 0,5 mm : trous oblongs).
-// L'anneau a un 4e trou à 135°, qui tombe dans la fente des fils.
-angles_vis_anneau = [30, 210, 315];
+// Écarts de 75° et 105° en alternance. Orientés pour qu'aucun écrou ni fil ne tombe
+// au-dessus du boîtier de piles (de -63° à 13°).
+angles_vis_anneau = [27.5, 102.5, 207.5, 282.5];
+// Fentes pour les fils soudés au dos de l'anneau : une dans un écart de 75°, une dans
+// un écart de 105°. Les pastilles, entre deux vis, tombent toujours sur l'une d'elles
+// (au besoin en tournant l'anneau de 180°).
+fentes_fils_anneau = [[27.5, 102.5], [102.5, 207.5]];
+marge_fente_vis = 8;      // degrés de matière gardés entre une vis et une fente
 r_vis_anneau   = 41.1;
 d_vis_anneau   = 2.4;
 jeu_vis_anneau = 0.6;     // allongement radial, de chaque côté
@@ -200,12 +204,10 @@ module plateau() {
             cylinder(r = anneau_r_ext + 0.3, h = 2);
             cylinder(r = anneau_r_int - 0.3, h = 2);
         }
-        // Fente pour les fils soudés au dos de l'anneau (DI, 5V, GND) :
-        // tourner l'anneau pour placer ses pastilles au-dessus
-        // (toute la largeur de la rainure)
-        arc_fils = long_fils_anneau / ((anneau_r_int + anneau_r_ext) / 2) * 180 / PI;
-        rotate(angle_fils_anneau - arc_fils / 2) translate([0, 0, -1])
-            rotate_extrude(angle = arc_fils, $fn = 120)
+        // Fentes pour les fils soudés au dos de l'anneau (DI, 5V, GND),
+        // entre les vis, sur toute la largeur de la rainure
+        for (f = fentes_fils_anneau) rotate(f[0] + marge_fente_vis) translate([0, 0, -1])
+            rotate_extrude(angle = f[1] - f[0] - 2 * marge_fente_vis, $fn = 120)
                 translate([anneau_r_int - 0.3, 0]) square([anneau_r_ext - anneau_r_int + 0.6, ep_plateau + 2]);
         // Encoches ouvertes sur le bord : l'équerre et le microrupteur y descendent,
         // et le tournevis atteint les vis du microrupteur par le côté
