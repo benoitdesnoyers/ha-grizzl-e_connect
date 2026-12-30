@@ -19,6 +19,7 @@ Trois ressorts guidés le font remonter, et leurs tiges limitent la course
 | Boîtier | `stl/boitier.stl` | PETG | Fond sur le plateau |
 | Plateau | `stl/plateau.stl` | PETG | À plat |
 | Équerres de microrupteur (× 3) | `stl/support-micro.stl` | PETG | Déjà retournée (semelle sur le plateau de l'imprimante) |
+| Bride de l'ESP32 | `stl/bride-esp.stl` | PETG | Déjà retournée (cadre sur le plateau de l'imprimante) |
 | Collerette | `stl/collerette.stl` | PETG | Déjà retournée (dessus sur le plateau) |
 | Capuchon | `stl/capuchon.stl` | **PETG blanc ou naturel** | Déjà retourné (dessus sur le plateau) |
 | Pastilles de ressort (× 3) | `stl/pastille.stl` | PETG ou PLA | Déjà retournée |
@@ -224,6 +225,15 @@ bouton ne donne plus de nouvelles depuis 25 h.
    boîtier de piles selon le gabarit, bouche le trou du presse-étoupe au
    silicone ou à la colle chaude, puis ajoute le gel de silice. Les piles
    vont en dernier.
+   Pour retenir l'ESP32 : pose-le à plat dans le berceau (fils soudés par le
+   dessus, sans barrettes), port USB-C vers l'ouverture. Coiffe le berceau avec
+   la bride, ouverture du même côté, et descends-la jusqu'à ce que ses 4 patins
+   touchent les coins de la carte, sans la faire plier. Mets un point de
+   silicone neutre de chaque côté, entre la bride et le fond du boîtier.
+   Pour retirer la carte, coupe le silicone au couteau.
+
+![Bride de l'ESP32](apercus/bride-esp.png)
+
 5. Pose la membrane sur le rebord (pli vers le haut, trous alignés), le
    capuchon au centre, puis la collerette. Serre les 6 vis en étoile, sans écraser.
 6. Fixe le boîtier au mur, côté presse-étoupe vers le bas (fais-le avant
