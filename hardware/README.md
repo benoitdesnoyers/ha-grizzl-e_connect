@@ -73,6 +73,10 @@ Le bouton fonctionne sur **3 piles AAA au lithium** en série. L'ESP32 dort en s
 profond ; un transistor coupe l'anneau pendant le sommeil, car ses 24 DEL
 consomment encore environ 15 mA même éteintes.
 
+![Schéma électrique](apercus/schema-electrique.png)
+
+Version à imprimer : [`schema-electrique.svg`](schema-electrique.svg).
+
 ```
 Piles (+) ── 1N5819 ────┬── broche 5V du Super Mini
   (anode côté piles,    │
