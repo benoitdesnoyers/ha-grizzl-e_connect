@@ -122,6 +122,8 @@ mqtt:
             id(probleme) = p;
             id(etat_recu) = true;
             id(delai_depasse) = false;
+            ESP_LOGI("borne", "État reçu : mode=%s statut=%s véhicule=%s en_recharge=%s problème=%s",
+                     m.c_str(), s.c_str(), v ? "oui" : "non", r ? "oui" : "non", p ? "oui" : "non");
         - script.stop: attente_reponse
         - script.execute: changement
 
@@ -177,7 +179,10 @@ binary_sensor:
       - delayed_on: 20ms
       - delayed_off: 20ms
     on_press:
+      - logger.log: { tag: bouton, level: INFO, format: "Appuyé" }
       - script.execute: reveil
+    on_release:
+      - logger.log: { tag: bouton, level: INFO, format: "Relâché" }
 
 # --- Diagnostic ---------------------------------------------------------------
 
@@ -286,6 +291,7 @@ script:
       - globals.set:
           id: en_attente
           value: "true"
+      - logger.log: { tag: borne, level: INFO, format: "Recharge demandée à Home Assistant" }
       - mqtt.publish:
           topic: ${sujet}/commande
           payload: recharger
@@ -328,6 +334,7 @@ script:
     mode: restart
     then:
       - delay: ${delai_reponse}
+      - logger.log: { tag: borne, level: WARN, format: "Pas de réponse de Home Assistant : appui abandonné" }
       - globals.set:
           id: delai_depasse
           value: "true"
@@ -363,6 +370,9 @@ script:
                 condition:
                   lambda: return !id(eveille);
                 then:
+                  - lambda: |-
+                      ESP_LOGI("anneau", "%s pendant 2 s (branchement)",
+                               id(client_mqtt).is_connected() ? "Vert : connecté" : "Orange : pas de connexion");
                   - light.turn_on:
                       id: anneau
                       red: !lambda "return id(client_mqtt).is_connected() ? 0.0 : 1.0;"
@@ -378,7 +388,16 @@ script:
     mode: restart
     then:
       - lambda: |-
+          // Écrit la couleur dans la console, seulement quand elle change
+          auto journal = [](const char *texte) {
+            static std::string dernier;
+            if (dernier != texte) {
+              dernier = texte;
+              ESP_LOGI("anneau", "%s", texte);
+            }
+          };
           if (!id(eveille)) {
+            journal("Éteint");
             auto off = id(anneau).turn_off();
             off.set_transition_length(500);
             off.perform();
@@ -390,7 +409,8 @@ script:
           auto call = id(anneau).turn_on();
           call.set_transition_length(300);
 
-          auto couleur = [&](float r, float g, float b, const char *effet) {
+          auto couleur = [&](float r, float g, float b, const char *effet, const char *texte) {
+            journal(texte);
             call.set_rgb(r, g, b);
             call.set_brightness(max);
             call.set_effect(effet);
@@ -398,9 +418,11 @@ script:
 
           if (!id(etat_recu)) {
             if (id(delai_depasse))
-              couleur(1.0, 0.45, 0.0, "Problème");      // orange lent : injoignable
+              couleur(1.0, 0.45, 0.0, "Problème",
+                    "Orange lent : Home Assistant ne répond pas");
             else
-              couleur(0.0, 1.0, 0.0, "Connexion");      // vert qui tourne : attente de l'état
+              couleur(0.0, 1.0, 0.0, "Connexion",
+                    "Vert qui tourne : attente de l'état");
             call.perform();
             return;
           }
@@ -410,16 +432,19 @@ script:
               || m == "unavailable" || m == "unknown" || m.empty();
 
           if (en_probleme) {
-            couleur(1.0, 0.45, 0.0, "Problème");        // orange lent : problème
+            couleur(1.0, 0.45, 0.0, "Problème",
+                    "Orange lent : problème de borne ou de connexion");
           } else if (id(en_recharge) || s == "charging") {
-            couleur(0.0, 1.0, 0.0, "Respiration");      // vert qui respire : en recharge
+            couleur(0.0, 1.0, 0.0, "Respiration",
+                    "Vert qui respire : en recharge");
           } else if (id(en_attente)) {
-            couleur(0.0, 1.0, 0.0, "Démarrage");        // vert rapide : recharge demandée
+            couleur(0.0, 1.0, 0.0, "Démarrage",
+                    "Vert rapide : recharge demandée");
           } else if (m == "active") {
-            couleur(0.0, 1.0, 0.0, "None");             // vert fixe : recharge acceptée,
-                                                        // le véhicule ne tire pas de courant
+            couleur(0.0, 1.0, 0.0, "None",
+                    "Vert fixe : recharge acceptée, le véhicule ne tire pas de courant");
           } else {
-            couleur(1.0, 0.45, 0.0, "Problème");        // Planifié ou Arrêt pendant l'éveil :
-                                                        // la demande n'a pas abouti
+            couleur(1.0, 0.45, 0.0, "Problème",
+                    "Orange lent : la recharge n'a pas démarré");
           }
           call.perform();

@@ -86,6 +86,22 @@ Lance l'installation « Wirelessly » dans ESPHome. Le tableau de bord affiche
 parfois l'appareil hors ligne : c'est normal, l'installation passe quand même par
 l'adresse `adresse_bouton`.
 
+## Console
+
+Les logs (USB ou ESPHome) montrent chaque étape avec les étiquettes `bouton`,
+`borne` et `anneau` :
+
+```
+[I][bouton]: Appuyé
+[I][anneau]: Vert qui tourne : attente de l'état
+[I][borne]: État reçu : mode=... statut=... véhicule=oui en_recharge=non problème=non
+[I][borne]: Recharge demandée à Home Assistant
+[I][anneau]: Vert rapide : recharge demandée
+[I][bouton]: Relâché
+```
+
+Les 3 microrupteurs sont en parallèle : la console ne peut pas dire lequel a cliqué.
+
 ## Réseau
 
 Le bouton est chez ta mère, Home Assistant chez toi. Les deux réseaux sont
