@@ -60,9 +60,13 @@ ota:
     password: !secret ota_password
 
 wifi:
-  ssid: !secret wifi_ssid
-  password: !secret wifi_password
-  fast_connect: true # un seul réseau : pas de balayage, connexion plus rapide
+  # Le bouton se connecte à celui des deux réseaux qui est à portée
+  networks:
+    - ssid: !secret wifi_ssid
+      password: !secret wifi_password
+      priority: 10 # préféré si les deux sont à portée
+    - ssid: !secret wifi_test_ssid
+      password: !secret wifi_test_password
   power_save_mode: none # alimenté par USB : connexion plus réactive
   output_power: 8.5dB # aide avec l'antenne faible du Super Mini
   # ESPHome joint le bouton par le tunnel (pas de mDNS entre les réseaux)

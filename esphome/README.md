@@ -91,6 +91,12 @@ l'adresse WireGuard.
 Le bouton est chez ta mère, Home Assistant chez toi. L'ESP32 ouvre lui-même
 un tunnel WireGuard vers ton réseau : rien à configurer sur le routeur de ta mère.
 
+Le bouton connaît deux réseaux Wi-Fi : celui de ta mère (`wifi_ssid`) et un
+réseau de test (`wifi_test_ssid`). Il utilise celui qui est à portée, sans
+reflasher. Si le tunnel ne s'ouvre pas depuis ton propre réseau, ton routeur ne
+permet sans doute pas de joindre ta propre adresse publique de l'intérieur
+(« NAT loopback ») : teste avec le partage de connexion d'un téléphone.
+
 De ton côté :
 
 - un serveur WireGuard (module complémentaire WireGuard de Home Assistant,
