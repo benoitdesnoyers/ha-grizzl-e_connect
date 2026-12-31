@@ -426,11 +426,11 @@ script:
             return;
           }
 
-          const bool probleme = !id(client_mqtt).is_connected() || id(probleme)
+          const bool en_probleme = !id(client_mqtt).is_connected() || id(probleme)
               || s == "faulted" || s == "unavailable" || s == "unknown" || s.empty()
               || m == "unavailable" || m == "unknown" || m.empty();
 
-          if (probleme) {
+          if (en_probleme) {
             couleur(1.0, 0.45, 0.0, "Problème");        // orange lent : problème
           } else if (id(en_recharge) || s == "charging") {
             couleur(0.0, 1.0, 0.0, "Respiration");      // vert qui respire : en recharge
