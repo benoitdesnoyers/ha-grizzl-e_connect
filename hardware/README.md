@@ -86,8 +86,6 @@ GPIO3 ──┬── NO des 3 microrupteurs (en parallèle)
 - N'utilise pas GPIO2, 8 et 9 : ce sont des broches de démarrage.
 - Tout le courant de l'anneau passe par la carte : garde `luminosite_max` à
   0,6 ou moins.
-- **Attention :** la configuration `esphome/bouton-borne.yaml` est encore celle
-  de la version sur piles (sommeil profond, mesure des piles sur GPIO0).
 
 ## Montage
 
@@ -137,14 +135,13 @@ GPIO3 ──┬── NO des 3 microrupteurs (en parallèle)
 
 ## Couleurs (configuration ESPHome `esphome/bouton-borne.yaml`)
 
-Au repos, l'ESP32 dort et l'anneau est éteint. Un appui le réveille pendant
-30 s (le compteur repart à chaque changement d'état de la borne).
+Au repos, l'anneau est éteint, mais l'ESP32 reste connecté. Un appui allume
+l'anneau pendant 30 s (le compteur repart à chaque changement d'état de la borne).
 
 | Couleur | État |
 | --- | --- |
-| Point vert qui tourne | Connexion à Home Assistant, juste après l'appui (quelques secondes) |
+| Point vert qui tourne | Attente de l'état de la borne, juste après l'appui |
 | Orange, clignotement lent | Problème : Home Assistant injoignable, borne indisponible ou en défaut, ou la borne n'a pas accepté la recharge |
 | Vert, clignotement rapide | Recharge demandée, en attente qu'elle démarre |
 | Vert qui respire | En recharge |
 | Vert fixe | Recharge acceptée, mais le véhicule ne tire pas de courant (batterie pleine, etc.) |
-| Bleu faible | Mode maintenance (mise à jour), le bouton ne dort pas |

@@ -1,17 +1,17 @@
 # Configuration ESPHome du bouton
 
 `bouton-borne.yaml` est la configuration de l'ESP32-C3 Super Mini du
-[bouton géant](../hardware/README.md). Le bouton fonctionne **sur piles** :
-l'ESP32 dort en sommeil profond et parle à Home Assistant par **MQTT**.
+[bouton géant](../hardware/README.md). Le bouton est alimenté en permanence par
+**USB-C** : l'ESP32 reste connecté et parle à Home Assistant par **MQTT**.
 `home-assistant-bouton-borne.yaml` est le paquet Home Assistant qui fait le
 lien avec l'intégration Grizzl-E Connect.
 
 ## Ce que fait le bouton
 
-C'est un **bouton d'urgence** pour dépasser l'horaire. Au repos, l'ESP32 dort
-et l'anneau est éteint. Un appui (court ou long) le réveille. Pendant qu'il
-se connecte (Wi-Fi, WireGuard, MQTT) et demande l'état de la borne, un
-**point vert tourne** sur l'anneau : compte quelques secondes. Ensuite :
+C'est un **bouton d'urgence** pour dépasser l'horaire. Au repos, l'anneau est
+éteint, mais l'ESP32 reste connecté. À l'appui, il demande l'état de la borne à
+Home Assistant ; un **point vert tourne** en attendant la réponse, normalement
+moins d'une seconde. Ensuite :
 
 | État de la borne | Ce que fait le bouton | Anneau |
 | --- | --- | --- |
@@ -22,30 +22,22 @@ se connecte (Wi-Fi, WireGuard, MQTT) et demande l'état de la borne, un
 Si la borne accepte la recharge mais que le véhicule ne tire pas de courant
 (batterie pleine, par exemple), l'anneau reste **vert fixe**. Si la borne
 n'est toujours pas passée en Recharge après 60 s, ou si elle revient en
-Planifié ou en Arrêt pendant l'éveil, l'anneau passe à l'**orange lent**.
-Si l'état n'arrive pas dans les 45 s qui suivent l'appui, l'anneau passe
-aussi à l'orange.
+Planifié ou en Arrêt pendant l'affichage, l'anneau passe à l'**orange lent**.
+Si l'état n'arrive pas dans les 15 s qui suivent l'appui, l'anneau passe aussi à
+l'orange et l'appui est abandonné : il faut appuyer de nouveau.
 
-Une fois éveillé, le bouton reste allumé **30 s**. Le compteur repart à zéro
-à chaque changement du mode, du statut, de « véhicule branché » ou de « en
-recharge ». Après 30 s sans changement, il se rendort. Par sécurité, il ne
-reste jamais éveillé plus de **3 min**.
+L'anneau reste allumé **30 s**. Le compteur repart à zéro à chaque changement du
+mode, du statut, de « véhicule branché » ou de « en recharge ».
 
 Le bouton n'arrête jamais une recharge et ne change pas l'horaire : la borne
 revient d'elle-même à l'horaire à la fin de la recharge.
 
-Autres réveils :
+Au **branchement de l'USB**, l'anneau s'allume 2 s en vert dès que tout est
+connecté, ou en orange si la connexion n'est pas établie après 60 s : pratique à
+l'installation.
 
-- **Toutes les 12 h**, l'ESP32 se réveille quelques secondes, sans allumer
-  l'anneau, pour envoyer la tension des piles et le signal Wi-Fi.
-- **À l'insertion des piles**, l'anneau s'allume 2 s en vert si tout est
-  connecté, en orange sinon : pratique à l'installation.
-- **Mode maintenance** : l'anneau est bleu faible et l'ESP32 ne dort pas
-  (voir « Mises à jour »).
-
-La luminosité de l'anneau est fixée dans les substitutions
-(`luminosite_max`, 60 % par défaut) : un appareil qui dort ne peut pas
-recevoir de réglage de manière fiable.
+La luminosité de l'anneau est fixée dans les substitutions (`luminosite_max`,
+60 % par défaut).
 
 ## Comment ça marche
 
@@ -55,14 +47,14 @@ Bouton <──(état JSON)── courtier MQTT <── automatisation HA (à cha
 Bouton ──(recharger)──> courtier MQTT ──> HA : select.select_option → active
 ```
 
-- L'état n'est **jamais retenu** sur le courtier : le bouton reçoit
-  seulement un état frais. Si Home Assistant ne répond pas, l'anneau passe
+- L'état n'est **jamais retenu** sur le courtier et il est redemandé à chaque
+  appui : le bouton agit seulement sur un état frais. Si Home Assistant ne répond pas, l'anneau passe
   à l'orange au lieu d'afficher un état périmé.
 - La commande « recharger » n'est jamais retenue non plus : sinon, un
   redémarrage de Home Assistant relancerait une recharge.
-- La tension des piles et le signal Wi-Fi apparaissent dans Home Assistant
-  grâce à la découverte MQTT. Ils gardent leur dernière valeur pendant le
-  sommeil et deviennent « indisponibles » après 25 h sans nouvelles.
+- Le signal Wi-Fi apparaît dans Home Assistant grâce à la découverte MQTT. Il
+  devient « indisponible » quand le bouton est hors ligne ; après une heure,
+  une notification avertit.
 
 ## Installation
 
@@ -79,27 +71,20 @@ Bouton ──(recharger)──> courtier MQTT ──> HA : select.select_option 
 4. **ESPHome** : dans le module complémentaire **ESPHome Device Builder**,
    crée un appareil et remplace sa configuration par `bouton-borne.yaml`.
    Ajoute les clés de `secrets.example.yaml` dans les secrets d'ESPHome.
-5. **Premier flash par USB**, piles retirées ou non (la diode protège les
-   piles). Débranche ensuite l'USB et insère les piles : l'anneau doit
-   s'allumer 2 s en vert.
+5. **Premier flash par USB**, l'ESP32 branché à l'ordinateur. Branche-le ensuite
+   au chargeur : l'anneau doit s'allumer 2 s en vert.
 6. Dans Home Assistant, l'appareil **Bouton borne** apparaît sous MQTT.
-   Vérifie que le nom de son capteur de tension correspond à celui du paquet
-   (`sensor.bouton_borne_tension_des_piles`).
+   Vérifie que le nom de son capteur de signal correspond à celui du paquet
+   (`sensor.bouton_borne_signal_wi_fi`).
 
 Il n'y a plus d'intégration ESPHome à ajouter : le bouton n'utilise plus
 l'API native de Home Assistant.
 
 ## Mises à jour (OTA)
 
-Un appareil qui dort ne peut pas recevoir de mise à jour. Pour en faire une :
-
-1. Active **Bouton borne - Maintenance** dans Home Assistant.
-2. Appuie sur le bouton (ou attends le prochain battement, au plus 12 h).
-   L'anneau devient **bleu faible** : l'ESP32 reste éveillé.
-3. Lance l'installation « Wirelessly » dans ESPHome. Le tableau de bord
-   affiche souvent l'appareil hors ligne : c'est normal, l'installation
-   passe quand même par l'adresse WireGuard.
-4. Désactive **Maintenance** : le bouton se rendort 30 s plus tard.
+Lance l'installation « Wirelessly » dans ESPHome. Le tableau de bord affiche
+parfois l'appareil hors ligne : c'est normal, l'installation passe quand même par
+l'adresse WireGuard.
 
 ## Réseau : WireGuard
 
@@ -121,11 +106,5 @@ De ton côté :
   celui de ta mère** (sinon le bouton enverrait tout dans le tunnel, y
   compris vers son propre routeur).
 
-L'heure, nécessaire à WireGuard, est conservée pendant le sommeil profond :
-le tunnel s'ouvre dès que le Wi-Fi est connecté.
-
-## Autonomie
-
-Voir [le matériel](../hardware/README.md#autonomie-sur-piles). En bref :
-avec la DEL d'alimentation du Super Mini retirée et l'anneau coupé par le
-transistor, 3 piles AAA au lithium devraient durer au moins 4 mois, souvent bien plus.
+WireGuard a besoin de l'heure exacte : après une panne de courant, le tunnel
+s'ouvre seulement une fois l'heure reçue par Internet, ce qui prend quelques secondes.

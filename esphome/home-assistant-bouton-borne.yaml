@@ -1,10 +1,9 @@
 # Paquet Home Assistant pour le bouton de la borne (version MQTT)
 #
-# Fait le lien entre le bouton (qui dort) et l'intégration Grizzl-E Connect :
+# Fait le lien entre le bouton et l'intégration Grizzl-E Connect :
 #   - répond aux demandes d'état du bouton et lui envoie chaque changement ;
 #   - exécute la commande « recharger » ;
-#   - interrupteur « Maintenance » : empêche le bouton de dormir (mises à jour OTA) ;
-#   - avertit si les piles faiblissent ou si le bouton ne donne plus de nouvelles.
+#   - avertit si le bouton n'est plus joignable.
 #
 # Installation : copier ce fichier dans /config/packages/ et ajouter dans
 # configuration.yaml :
@@ -14,11 +13,6 @@
 #
 # Vérifier les noms d'entités ci-dessous (page de l'appareil Grizzl-E, et
 # page de l'appareil « Bouton borne » une fois le bouton connecté à MQTT).
-
-input_boolean:
-  bouton_borne_maintenance:
-    name: Bouton borne - Maintenance
-    icon: mdi:wrench
 
 automation:
   - id: bouton_borne_envoyer_etat
@@ -77,47 +71,13 @@ automation:
         data:
           option: active
 
-  - id: bouton_borne_maintenance
-    alias: "Bouton borne : mode maintenance"
-    description: >-
-      Retenu sur le courtier : le bouton le lit à son prochain réveil (appui ou
-      battement aux 12 h) et reste éveillé tant qu'il est activé.
-    mode: restart
-    triggers:
-      - trigger: state
-        entity_id: input_boolean.bouton_borne_maintenance
-      - trigger: homeassistant
-        event: start
-    actions:
-      - action: mqtt.publish
-        data:
-          topic: bouton-borne/maintenance
-          retain: true
-          payload: "{{ 'ON' if is_state('input_boolean.bouton_borne_maintenance', 'on') else 'OFF' }}"
-
-  - id: bouton_borne_piles_faibles
-    alias: "Bouton borne : piles faibles"
-    mode: single
-    triggers:
-      - trigger: numeric_state
-        entity_id: sensor.bouton_borne_tension_des_piles
-        below: 3.9
-    actions:
-      - action: persistent_notification.create
-        data:
-          notification_id: bouton_borne_piles
-          title: Bouton de la borne
-          message: >-
-            Piles faibles ({{ states('sensor.bouton_borne_tension_des_piles') }} V).
-            Remplace bientôt les 3 piles AAA au lithium (il faut ouvrir le bouton).
-
   - id: bouton_borne_silencieux
     alias: "Bouton borne : plus de nouvelles"
-    description: Le capteur expire après 25 h sans battement (2 réveils manqués).
+    description: Le courtier MQTT déclare le bouton hors ligne quand il ne répond plus.
     mode: single
     triggers:
       - trigger: state
-        entity_id: sensor.bouton_borne_tension_des_piles
+        entity_id: sensor.bouton_borne_signal_wi_fi
         to: unavailable
         for: "01:00:00"
     actions:
@@ -126,5 +86,5 @@ automation:
           notification_id: bouton_borne_silencieux
           title: Bouton de la borne
           message: >-
-            Le bouton n'a pas donné de nouvelles depuis plus d'une journée :
-            piles mortes, Wi-Fi de ta mère, tunnel WireGuard ou MQTT.
+            Le bouton est hors ligne depuis une heure : alimentation USB,
+            Wi-Fi de ta mère, tunnel WireGuard ou MQTT.
