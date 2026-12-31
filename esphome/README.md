@@ -99,18 +99,28 @@ permet sans doute pas de joindre ta propre adresse publique de l'intérieur
 
 De ton côté :
 
-- un serveur WireGuard (module complémentaire WireGuard de Home Assistant,
-  ou ton routeur), joignable de l'extérieur (port UDP 51820 redirigé,
-  adresse IP fixe ou DDNS dans `wg_endpoint`) ;
-- un pair pour le bouton avec l'adresse `10.6.0.20/32` ; ses clés vont dans
-  `secrets.yaml` ;
-- le courtier MQTT doit être joignable **par le tunnel**. Le plus simple :
-  `mqtt_broker` est l'adresse du serveur WireGuard dans `10.6.0.0/24`
-  (par exemple `10.6.0.1`), quand il tourne sur la même machine que
-  Home Assistant. Si le courtier a une adresse de ton réseau local, ajoute
-  ce sous-réseau à `peer_allowed_ips`, **seulement s'il est différent de
-  celui de ta mère** (sinon le bouton enverrait tout dans le tunnel, y
-  compris vers son propre routeur).
+- un serveur WireGuard (routeur UniFi, module complémentaire, etc.) joignable de
+  l'extérieur, avec une adresse IP fixe ou un DDNS dans `wg_endpoint` ;
+- un client créé **seulement pour le bouton** ; les valeurs de son fichier
+  `.conf` vont dans `secrets.yaml` ;
+- une adresse locale **fixe** pour Home Assistant, dans `mqtt_broker` et dans
+  `wg_reseau_ha` (avec `/32`).
+
+### Le masque (`wg_masque`)
+
+L'ESP32 n'envoie dans le tunnel que les adresses couvertes par `wg_masque`.
+`peer_allowed_ips` autorise le trafic, mais ne crée pas de route. Le masque doit donc
+couvrir l'adresse du bouton et celle de Home Assistant, sans couvrir le routeur
+de ta mère. Pour le calculer (les bits qui diffèrent entre les deux adresses
+sont ignorés, même si le masque obtenu a l'air inhabituel) :
+
+```
+python3 -c "import ipaddress as i,sys; a,b=(int(i.ip_address(x)) for x in sys.argv[1:]); print(i.ip_address(0xFFFFFFFF ^ a ^ b))" 192.168.3.2 192.168.1.50
+```
+
+Le réseau de ta mère doit être différent du tien (par exemple `192.168.0.x`
+chez elle et `192.168.1.x` chez toi) : si le masque couvre son routeur, le
+bouton perd l'accès à Internet, donc au tunnel.
 
 WireGuard a besoin de l'heure exacte : après une panne de courant, le tunnel
 s'ouvre seulement une fois l'heure reçue par Internet, ce qui prend quelques secondes.
