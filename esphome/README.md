@@ -88,7 +88,7 @@ l'adresse `adresse_bouton`.
 
 ## Console
 
-Les logs (USB ou ESPHome) montrent chaque étape avec les étiquettes `bouton`,
+Les logs (USB, ou réseau par MQTT) montrent chaque étape avec les étiquettes `bouton`,
 `borne` et `anneau` :
 
 ```

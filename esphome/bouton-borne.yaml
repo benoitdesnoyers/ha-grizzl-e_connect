@@ -88,10 +88,17 @@ mqtt:
   topic_prefix: ${sujet}
   discovery: true
   discovery_retain: true
+  # Logs lisibles par le réseau (ESPHome, ou sujet ${sujet}/debug)
   log_topic:
+    topic: ${sujet}/debug
+    level: INFO
+    retain: false
   on_connect:
     - component.update: signal_wifi
     - delay: 300ms # laisser les abonnements s'établir
+    # Un contact déjà fermé au démarrage ne déclenche pas « Appuyé »
+    - lambda: |-
+        ESP_LOGI("bouton", "Contact %s", id(bouton).state ? "FERMÉ (enfoncé ou mal câblé)" : "ouvert (au repos)");
     - mqtt.publish:
         topic: ${sujet}/demande
         payload: etat
