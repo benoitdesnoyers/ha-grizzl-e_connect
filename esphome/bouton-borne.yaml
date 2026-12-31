@@ -5,8 +5,7 @@
 # un appui lance une recharge immédiate (comme « Recharge » dans
 # l'application). Il n'arrête jamais une recharge.
 #
-# Au repos, l'anneau est éteint, mais l'ESP32 reste connecté (Wi-Fi, WireGuard,
-# MQTT). Un appui demande l'état de la borne à Home Assistant, l'affiche sur
+# Au repos, l'anneau est éteint, mais l'ESP32 reste connecté (Wi-Fi, MQTT). Un appui demande l'état de la borne à Home Assistant, l'affiche sur
 # l'anneau et lance la recharge si elle n'est pas déjà en cours. Après 30 s sans
 # changement d'état, l'anneau s'éteint.
 #
@@ -66,33 +65,13 @@ wifi:
       password: !secret wifi_test_password
   power_save_mode: none # alimenté par USB : connexion plus réactive
   output_power: 8.5dB # aide avec l'antenne faible du Super Mini
-  # ESPHome joint le bouton par le tunnel (pas de mDNS entre les réseaux)
-  use_address: !secret wg_adresse
+  # Utilisée seulement par ESPHome pour les mises à jour par Wi-Fi (voir README)
+  use_address: !secret adresse_bouton
   ap:
     ssid: "Bouton-borne config"
     password: !secret ap_password
 
 captive_portal:
-
-# WireGuard a besoin de l'heure exacte
-time:
-  - platform: sntp
-    id: heure
-
-# Tunnel vers le réseau de Home Assistant (maison de ta mère -> ta maison)
-wireguard:
-  address: !secret wg_adresse
-  # Le masque décide de ce qui passe par le tunnel : il doit couvrir à la fois
-  # l'adresse du bouton et celle de Home Assistant (voir README)
-  netmask: !secret wg_masque
-  private_key: !secret wg_private_key
-  peer_endpoint: !secret wg_endpoint
-  peer_port: !secret wg_port
-  peer_public_key: !secret wg_peer_public_key
-  peer_preshared_key: !secret wg_preshared_key # enlever si le serveur n'en a pas
-  peer_allowed_ips:
-    - !secret wg_reseau_ha
-  peer_persistent_keepalive: 25s
 
 # --- MQTT ---------------------------------------------------------------------
 # ${sujet}/demande      bouton -> HA : « envoie-moi l'état »

@@ -87,4 +87,4 @@ automation:
           title: Bouton de la borne
           message: >-
             Le bouton est hors ligne depuis une heure : alimentation USB,
-            Wi-Fi de ta mère, tunnel WireGuard ou MQTT.
+            Wi-Fi de ta mère, VPN site à site ou MQTT.

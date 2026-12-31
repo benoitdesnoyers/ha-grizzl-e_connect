@@ -84,43 +84,24 @@ l'API native de Home Assistant.
 
 Lance l'installation « Wirelessly » dans ESPHome. Le tableau de bord affiche
 parfois l'appareil hors ligne : c'est normal, l'installation passe quand même par
-l'adresse WireGuard.
+l'adresse `adresse_bouton`.
 
-## Réseau : WireGuard
+## Réseau
 
-Le bouton est chez ta mère, Home Assistant chez toi. L'ESP32 ouvre lui-même
-un tunnel WireGuard vers ton réseau : rien à configurer sur le routeur de ta mère.
+Le bouton est chez ta mère, Home Assistant chez toi. Les deux réseaux sont
+reliés par un **VPN site à site** entre les routeurs : le bouton n'a rien à
+configurer, il joint le courtier MQTT par son adresse locale.
+
+- `mqtt_broker` est l'adresse **IP fixe** de Home Assistant (pas un nom en
+  `.local`, qui ne traverse pas le VPN).
+- Le pare-feu doit laisser passer le port TCP **1883** du réseau de ta mère vers
+  Home Assistant, et le port TCP **3232** dans l'autre sens pour les mises à jour.
+- Donne une adresse IP fixe au bouton chez ta mère et mets-la dans
+  `adresse_bouton`. ESPHome est seul à l'utiliser : la changer ne demande pas
+  de reflasher le bouton.
+- Si le VPN tombe, l'anneau passe à l'orange à l'appui ; le bouton se reconnecte
+  tout seul ensuite.
 
 Le bouton connaît deux réseaux Wi-Fi : celui de ta mère (`wifi_ssid`) et un
 réseau de test (`wifi_test_ssid`). Il utilise celui qui est à portée, sans
-reflasher. Si le tunnel ne s'ouvre pas depuis ton propre réseau, ton routeur ne
-permet sans doute pas de joindre ta propre adresse publique de l'intérieur
-(« NAT loopback ») : teste avec le partage de connexion d'un téléphone.
-
-De ton côté :
-
-- un serveur WireGuard (routeur UniFi, module complémentaire, etc.) joignable de
-  l'extérieur, avec une adresse IP fixe ou un DDNS dans `wg_endpoint` ;
-- un client créé **seulement pour le bouton** ; les valeurs de son fichier
-  `.conf` vont dans `secrets.yaml` ;
-- une adresse locale **fixe** pour Home Assistant, dans `mqtt_broker` et dans
-  `wg_reseau_ha` (avec `/32`).
-
-### Le masque (`wg_masque`)
-
-L'ESP32 n'envoie dans le tunnel que les adresses couvertes par `wg_masque`.
-`peer_allowed_ips` autorise le trafic, mais ne crée pas de route. Le masque doit donc
-couvrir l'adresse du bouton et celle de Home Assistant, sans couvrir le routeur
-de ta mère. Pour le calculer (les bits qui diffèrent entre les deux adresses
-sont ignorés, même si le masque obtenu a l'air inhabituel) :
-
-```
-python3 -c "import ipaddress as i,sys; a,b=(int(i.ip_address(x)) for x in sys.argv[1:]); print(i.ip_address(0xFFFFFFFF ^ a ^ b))" 192.168.3.2 192.168.1.50
-```
-
-Le réseau de ta mère doit être différent du tien (par exemple `192.168.0.x`
-chez elle et `192.168.1.x` chez toi) : si le masque couvre son routeur, le
-bouton perd l'accès à Internet, donc au tunnel.
-
-WireGuard a besoin de l'heure exacte : après une panne de courant, le tunnel
-s'ouvre seulement une fois l'heure reçue par Internet, ce qui prend quelques secondes.
+reflasher.
