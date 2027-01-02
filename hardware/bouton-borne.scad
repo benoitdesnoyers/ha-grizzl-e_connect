@@ -6,6 +6,7 @@
 //   "boitier"   : fond fixé au mur, contient l'ESP32 et le plateau   (ASA / PETG)
 //   "plateau"   : porte l'anneau de DEL et les 3 microrupteurs       (PETG)
 //   "support"   : équerre de microrupteur, à imprimer en 3 exemplaires (PETG)
+//   "bride"     : retient l'ESP32 dans son berceau, à coller           (PETG)
 //   "collerette": serre la feuille de silicone et retient le capuchon (ASA / PETG)
 //   "capuchon"  : la partie qu'on appuie, translucide                 (PETG blanc/naturel)
 //   "pastille"  : coiffe de ressort, à imprimer en 3 exemplaires     (PETG)
@@ -81,14 +82,27 @@ pastille_tenon  = 3;    // longueur du tenon qui entre dans le ressort
 /* [Anneau de DEL WS2812] */
 anneau_r_ext = 43;  // anneau 24 DEL : Ø86 ext. / Ø72 int.
 anneau_r_int = 36;
-angle_fils_anneau = 135;  // fente pour les fils de l'anneau (sous ses pastilles)
-long_fils_anneau  = 26;   // longueur de la fente (mm, au milieu de la rainure)
 // Trous de vis M2 de l'anneau, relevés sur photo (rayon ± 0,5 mm : trous oblongs).
-// L'anneau a un 4e trou à 135°, qui tombe dans la fente des fils.
-angles_vis_anneau = [30, 210, 315];
+// Écarts de 75° et 105° en alternance. Orientés pour qu'aucun écrou ni fil ne tombe
+// au-dessus du boîtier de piles (de -63° à 13°).
+angles_vis_anneau = [27.5, 102.5, 207.5, 282.5];
+// Fentes pour les fils soudés au dos de l'anneau : une dans un écart de 75°, une dans
+// un écart de 105°. Les pastilles, entre deux vis, tombent toujours sur l'une d'elles
+// (au besoin en tournant l'anneau de 180°).
+fentes_fils_anneau = [[27.5, 102.5], [102.5, 207.5]];
+marge_fente_vis = 8;      // degrés de matière gardés entre une vis et une fente
 r_vis_anneau   = 41.1;
 d_vis_anneau   = 2.4;
 jeu_vis_anneau = 0.6;     // allongement radial, de chaque côté
+
+/* [Bride de l'ESP32] */
+esp_ep       = 1.0;   // épaisseur de la carte (vue d'assemblage seulement : la bride
+                      // descend jusqu'à toucher la carte, quelle que soit sa hauteur)
+bride_jeu    = 0.2;   // jeu autour du berceau (l'augmenter si la bride force)
+bride_paroi  = 1.6;
+bride_ep     = 2;
+bride_jupe   = 2.8;   // hauteur de la jupe autour du berceau
+bride_patin  = 2.3;   // longueur des patins qui appuient sur les coins de la carte
 
 /* [Fixations] */
 n_vis      = 6;     // vis M3 collerette → boîtier
@@ -153,6 +167,37 @@ module boitier() {
     }
 }
 
+// --- Bride de l'ESP32 ------------------------------------------------------------
+// Cadre en U qui coiffe le berceau (23,5 × 27,5 mm, creux 19 × 23 mm). Quatre patins
+// appuient sur les coins de la carte, hors des trous de soudure. Le centre reste ouvert
+// (fils, antenne, boutons) et le côté +Y aussi (port USB-C).
+// z = 0 : dessous du cadre.
+
+module bride_esp() {
+    ex = 23.5 / 2 + bride_jeu + bride_paroi;
+    ey = 27.5 / 2 + bride_jeu + bride_paroi;
+    difference() {
+        translate([-ex, -ey, -bride_jupe]) cube([2 * ex, 2 * ey, bride_jupe + bride_ep]);
+        // Logement du berceau
+        translate([-ex + bride_paroi, -ey + bride_paroi, -bride_jupe - 1])
+            cube([2 * (ex - bride_paroi), 2 * (ey - bride_paroi), bride_jupe + 1]);
+        // Ouverture centrale
+        translate([-9.2, -11.2, -1]) cube([18.4, 22.4, bride_ep + 2]);
+        // Passage du port et de la fiche USB-C
+        translate([-6.5, 0, -bride_jupe - 1]) cube([13, ey + 1, bride_jupe + bride_ep + 2]);
+    }
+    for (x = [-1, 1], y = [-1, 1]) scale([x, y, 1])
+        translate([6.5, 9.9, -bride_patin]) {
+            cube([2.7, 1.3, bride_patin + bride_ep]);
+            translate([0, 0, bride_patin]) cube([3.5, 2, bride_ep]);   // liaison au cadre
+        }
+}
+
+module esp_factice() {
+    color("seagreen") translate([-9, -11.25, 0]) cube([18, 22.5, esp_ep]);
+    color("silver") translate([-4.5, 5.4, esp_ep]) cube([9, 7.35, 3.2]);
+}
+
 // --- Plateau -------------------------------------------------------------------
 
 // Équerre d'un microrupteur (repère : x = 0 sur la face du rupteur, z = 0 au fond
@@ -200,12 +245,10 @@ module plateau() {
             cylinder(r = anneau_r_ext + 0.3, h = 2);
             cylinder(r = anneau_r_int - 0.3, h = 2);
         }
-        // Fente pour les fils soudés au dos de l'anneau (DI, 5V, GND) :
-        // tourner l'anneau pour placer ses pastilles au-dessus
-        // (toute la largeur de la rainure)
-        arc_fils = long_fils_anneau / ((anneau_r_int + anneau_r_ext) / 2) * 180 / PI;
-        rotate(angle_fils_anneau - arc_fils / 2) translate([0, 0, -1])
-            rotate_extrude(angle = arc_fils, $fn = 120)
+        // Fentes pour les fils soudés au dos de l'anneau (DI, 5V, GND),
+        // entre les vis, sur toute la largeur de la rainure
+        for (f = fentes_fils_anneau) rotate(f[0] + marge_fente_vis) translate([0, 0, -1])
+            rotate_extrude(angle = f[1] - f[0] - 2 * marge_fente_vis, $fn = 120)
                 translate([anneau_r_int - 0.3, 0]) square([anneau_r_ext - anneau_r_int + 0.6, ep_plateau + 2]);
         // Encoches ouvertes sur le bord : l'équerre et le microrupteur y descendent,
         // et le tournevis atteint les vis du microrupteur par le côté
@@ -346,6 +389,10 @@ module microrupteur_factice() {
 
 module assemblage(eclate = 25) {
     color("dimgray") boitier();
+    translate([0, 0, ep_fond]) {
+        esp_factice();
+        color("orange") translate([0, 0, esp_ep + bride_patin]) bride_esp();
+    }
     color("gainsboro") translate([0, 0, z_plateau + eclate * 0.3]) {
         plateau();
         for (a = angles_micro) rotate(a)
@@ -376,6 +423,7 @@ module assemblage(eclate = 25) {
 if (piece == "boitier") boitier();
 else if (piece == "plateau") plateau();
 else if (piece == "support") rotate([180, 0, 0]) translate([0, 0, -z_dessus_plateau - ep_support]) support_micro();
+else if (piece == "bride") rotate([180, 0, 0]) translate([0, 0, -bride_ep]) bride_esp();
 else if (piece == "collerette") rotate([180, 0, 0]) translate([0, 0, -h_collerette]) collerette();
 else if (piece == "capuchon") rotate([180, 0, 0]) translate([0, 0, -h_bouton]) capuchon();
 else if (piece == "pastille") rotate([180, 0, 0]) translate([0, 0, -pastille_ep]) pastille();

@@ -1,0 +1,123 @@
+# Paquet Home Assistant pour le bouton de la borne V2 (sans fil, MQTT)
+#
+#   - répond aux demandes d'état du bouton et lui envoie chaque changement ;
+#   - exécute la commande « recharger » ;
+#   - interrupteur « Maintenance » : empêche le bouton de dormir (mises à jour) ;
+#   - avertit si les piles faiblissent ou si le bouton ne donne plus de nouvelles.
+#
+# Peut cohabiter avec le paquet de la V1. Installation : copier ce fichier dans
+# /config/packages/ (voir le paquet de la V1 pour configuration.yaml).
+
+input_boolean:
+  bouton_borne_v2_maintenance:
+    name: Bouton borne V2 - Maintenance
+    icon: mdi:wrench
+
+automation:
+  - id: bouton_borne_v2_envoyer_etat
+    alias: "Bouton borne V2 : envoyer l'état de la borne"
+    description: Répond aux demandes du bouton et lui envoie chaque changement.
+    mode: queued
+    max: 10
+    variables:
+      mode: "{{ states('select.grizzl_e_grc_l0000446333_mode') }}"
+      statut: "{{ states('sensor.grizzl_e_grc_l0000446333_status') }}"
+    triggers:
+      - trigger: mqtt
+        topic: bouton-borne-v2/demande
+      - trigger: state
+        entity_id:
+          - select.grizzl_e_grc_l0000446333_mode
+          - sensor.grizzl_e_grc_l0000446333_status
+          - binary_sensor.grizzl_e_grc_l0000446333_car_connected
+          - binary_sensor.grizzl_e_grc_l0000446333_charging
+          - binary_sensor.grizzl_e_grc_l0000446333_problem
+    actions:
+      # Jamais retenu : un état périmé ne doit pas tromper le bouton
+      - action: mqtt.publish
+        data:
+          topic: bouton-borne-v2/etat
+          retain: false
+          payload: >-
+            {{ {
+              "mode": mode,
+              "statut": statut,
+              "vehicule": is_state('binary_sensor.grizzl_e_grc_l0000446333_car_connected', 'on'),
+              "en_recharge": is_state('binary_sensor.grizzl_e_grc_l0000446333_charging', 'on'),
+              "probleme": is_state('binary_sensor.grizzl_e_grc_l0000446333_problem', 'on')
+                or statut in ['unavailable', 'unknown', 'faulted']
+                or mode in ['unavailable', 'unknown']
+            } | to_json }}
+
+  - id: bouton_borne_v2_recharger
+    alias: "Bouton borne V2 : lancer la recharge"
+    description: Le bouton a été appuyé alors que la borne n'était pas en recharge.
+    mode: single
+    triggers:
+      - trigger: mqtt
+        topic: bouton-borne-v2/commande
+        payload: recharger
+    conditions:
+      - condition: not
+        conditions:
+          - condition: state
+            entity_id: select.grizzl_e_grc_l0000446333_mode
+            state: active
+    actions:
+      - action: select.select_option
+        target:
+          entity_id: select.grizzl_e_grc_l0000446333_mode
+        data:
+          option: active
+
+  - id: bouton_borne_v2_maintenance
+    alias: "Bouton borne V2 : mode maintenance"
+    description: >-
+      Retenu sur le courtier : le bouton le lit à son prochain réveil (appui ou
+      battement aux 12 h) et reste éveillé tant qu'il est activé.
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: input_boolean.bouton_borne_v2_maintenance
+      - trigger: homeassistant
+        event: start
+    actions:
+      - action: mqtt.publish
+        data:
+          topic: bouton-borne-v2/maintenance
+          retain: true
+          payload: "{{ 'ON' if is_state('input_boolean.bouton_borne_v2_maintenance', 'on') else 'OFF' }}"
+
+  - id: bouton_borne_v2_piles_faibles
+    alias: "Bouton borne V2 : piles faibles"
+    mode: single
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.bouton_borne_v2_tension_des_piles
+        below: 4.1
+    actions:
+      - action: persistent_notification.create
+        data:
+          notification_id: bouton_borne_v2_piles
+          title: Bouton de la borne V2
+          message: >-
+            Piles faibles ({{ states('sensor.bouton_borne_v2_tension_des_piles') }} V).
+            Remplace les 3 piles AAA au lithium bientôt.
+
+  - id: bouton_borne_v2_silencieux
+    alias: "Bouton borne V2 : plus de nouvelles"
+    description: Le capteur expire après 25 h sans battement (2 réveils manqués).
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: sensor.bouton_borne_v2_tension_des_piles
+        to: unavailable
+        for: "01:00:00"
+    actions:
+      - action: persistent_notification.create
+        data:
+          notification_id: bouton_borne_v2_silencieux
+          title: Bouton de la borne V2
+          message: >-
+            Le bouton n'a pas donné de nouvelles depuis plus d'une journée :
+            piles mortes, Wi-Fi de ta mère, VPN site à site ou MQTT.

@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1470 940" width="1470" height="940" font-family="Helvetica, Arial, sans-serif"><rect width="1470" height="940" fill="#fff"/>
+<rect x="80" y="330" width="190" height="150" rx="8" fill="#eef3f8" stroke="#222" stroke-width="3"/>
+<text x="175.0" y="298" text-anchor="middle" font-size="19" fill="#222" font-weight="bold">Chargeur USB</text>
+<text x="175.0" y="319" text-anchor="middle" font-size="14" fill="#222">5 V, 2 A</text>
+<text x="175" y="411" text-anchor="middle" font-size="17" fill="#222">à l’abri</text>
+<line x1="270" y1="405" x2="400" y2="405" stroke="#222" stroke-width="12"/>
+<text x="335" y="372" text-anchor="middle" font-size="14" fill="#222" font-weight="bold">Câble USB-C</text>
+<text x="335" y="390" text-anchor="middle" font-size="14" fill="#222">(5 V + GND)</text>
+<rect x="430" y="250" width="200" height="470" rx="8" fill="#eef3f8" stroke="#222" stroke-width="3"/>
+<text x="530.0" y="218" text-anchor="middle" font-size="19" fill="#222" font-weight="bold">ESP32-C3</text>
+<text x="530.0" y="239" text-anchor="middle" font-size="14" fill="#222">Super Mini</text>
+<rect x="400" y="380" width="46" height="50" rx="8" fill="#cfd8dc" stroke="#222" stroke-width="3"/>
+<text x="454" y="411" text-anchor="start" font-size="17" fill="#222" font-weight="bold">USB-C</text>
+<text x="620" y="306" text-anchor="end" font-size="17" fill="#222" font-weight="bold">5V</text>
+<text x="620" y="386" text-anchor="end" font-size="17" fill="#222" font-weight="bold">GND</text>
+<text x="620" y="486" text-anchor="end" font-size="17" fill="#222" font-weight="bold">GPIO4</text>
+<text x="620" y="566" text-anchor="end" font-size="17" fill="#222" font-weight="bold">3V3</text>
+<text x="620" y="676" text-anchor="end" font-size="17" fill="#222" font-weight="bold">GPIO3</text>
+<polyline points="630,300 1180,300" fill="none" stroke="#c62828" stroke-width="3"/>
+<circle cx="920" cy="300" r="6" fill="#c62828"/>
+<polyline points="630,380 690,380 690,400" fill="none" stroke="#222" stroke-width="3"/>
+<polyline points="672,400 708,400" fill="none" stroke="#222" stroke-width="3"/>
+<polyline points="679,407 701,407" fill="none" stroke="#222" stroke-width="3"/>
+<polyline points="686,414 694,414" fill="none" stroke="#222" stroke-width="3"/>
+<polyline points="920,300 920,354.0" fill="none" stroke="#c62828" stroke-width="3"/>
+<polyline points="920,366.0 920,420" fill="none" stroke="#222" stroke-width="3"/>
+<polyline points="900,354.0 940,354.0" fill="none" stroke="#222" stroke-width="3"/>
+<polyline points="900,366.0 940,366.0" fill="none" stroke="#222" stroke-width="3"/>
+<polyline points="902,420 938,420" fill="none" stroke="#222" stroke-width="3"/>
+<polyline points="909,427 931,427" fill="none" stroke="#222" stroke-width="3"/>
+<polyline points="916,434 924,434" fill="none" stroke="#222" stroke-width="3"/>
+<text x="894" y="348.0" text-anchor="middle" font-size="24" fill="#c62828" font-weight="bold">+</text>
+<text x="947" y="362.0" text-anchor="start" font-size="17" fill="#222" font-weight="bold">C1 1000 µF</text>
+<text x="947" y="382.0" text-anchor="start" font-size="14" fill="#222">10 V, près de l’anneau</text>
+<polyline points="630,480 760,480" fill="none" stroke="#1565c0" stroke-width="3"/>
+<polyline points="816,480 1180,480" fill="none" stroke="#1565c0" stroke-width="3"/>
+<rect x="760" y="470" width="56" height="20" fill="#fff" stroke="#222" stroke-width="3"/>
+<text x="788" y="460" text-anchor="middle" font-size="17" fill="#222" font-weight="bold">330 Ω</text>
+<rect x="1180" y="250" width="210" height="300" rx="8" fill="#eef3f8" stroke="#222" stroke-width="3"/>
+<text x="1285.0" y="218" text-anchor="middle" font-size="19" fill="#222" font-weight="bold">Anneau WS2812B</text>
+<text x="1285.0" y="239" text-anchor="middle" font-size="14" fill="#222">24 DEL</text>
+<circle cx="1310" cy="395" r="50" fill="none" stroke="#222" stroke-width="16"/>
+<circle cx="1360.0" cy="395.0" r="4" fill="#ffd54f"/>
+<circle cx="1358.3" cy="407.9" r="4" fill="#ffd54f"/>
+<circle cx="1353.3" cy="420.0" r="4" fill="#ffd54f"/>
+<circle cx="1345.4" cy="430.4" r="4" fill="#ffd54f"/>
+<circle cx="1335.0" cy="438.3" r="4" fill="#ffd54f"/>
+<circle cx="1322.9" cy="443.3" r="4" fill="#ffd54f"/>
+<circle cx="1310.0" cy="445.0" r="4" fill="#ffd54f"/>
+<circle cx="1297.1" cy="443.3" r="4" fill="#ffd54f"/>
+<circle cx="1285.0" cy="438.3" r="4" fill="#ffd54f"/>
+<circle cx="1274.6" cy="430.4" r="4" fill="#ffd54f"/>
+<circle cx="1266.7" cy="420.0" r="4" fill="#ffd54f"/>
+<circle cx="1261.7" cy="407.9" r="4" fill="#ffd54f"/>
+<circle cx="1260.0" cy="395.0" r="4" fill="#ffd54f"/>
+<circle cx="1261.7" cy="382.1" r="4" fill="#ffd54f"/>
+<circle cx="1266.7" cy="370.0" r="4" fill="#ffd54f"/>
+<circle cx="1274.6" cy="359.6" r="4" fill="#ffd54f"/>
+<circle cx="1285.0" cy="351.7" r="4" fill="#ffd54f"/>
+<circle cx="1297.1" cy="346.7" r="4" fill="#ffd54f"/>
+<circle cx="1310.0" cy="345.0" r="4" fill="#ffd54f"/>
+<circle cx="1322.9" cy="346.7" r="4" fill="#ffd54f"/>
+<circle cx="1335.0" cy="351.7" r="4" fill="#ffd54f"/>
+<circle cx="1345.4" cy="359.6" r="4" fill="#ffd54f"/>
+<circle cx="1353.3" cy="370.0" r="4" fill="#ffd54f"/>
+<circle cx="1358.3" cy="382.1" r="4" fill="#ffd54f"/>
+<text x="1190" y="306" text-anchor="start" font-size="17" fill="#222" font-weight="bold">5V</text>
+<text x="1190" y="486" text-anchor="start" font-size="17" fill="#222" font-weight="bold">DI</text>
+<text x="1285" y="540" text-anchor="middle" font-size="17" fill="#222" font-weight="bold">GND</text>
+<polyline points="1285,550 1285,580" fill="none" stroke="#222" stroke-width="3"/>
+<polyline points="1267,580 1303,580" fill="none" stroke="#222" stroke-width="3"/>
+<polyline points="1274,587 1296,587" fill="none" stroke="#222" stroke-width="3"/>
+<polyline points="1281,594 1289,594" fill="none" stroke="#222" stroke-width="3"/>
+<polyline points="630,560 710,560" fill="none" stroke="#c62828" stroke-width="3"/>
+<polyline points="710,560 710,587.0" fill="none" stroke="#c62828" stroke-width="3"/>
+<polyline points="710,643.0 710,670" fill="none" stroke="#1565c0" stroke-width="3"/>
+<rect x="700" y="587.0" width="20" height="56" fill="#fff" stroke="#222" stroke-width="3"/>
+<text x="728" y="621.0" text-anchor="start" font-size="17" fill="#222" font-weight="bold">10 kΩ</text>
+<circle cx="710" cy="670" r="6" fill="#1565c0"/>
+<polyline points="630,670 1140,670" fill="none" stroke="#1565c0" stroke-width="3"/>
+<circle cx="860" cy="670" r="6" fill="#1565c0"/>
+<polyline points="860,670 860,705" fill="none" stroke="#1565c0" stroke-width="3"/>
+<circle cx="860" cy="709" r="5" fill="#fff" stroke="#222" stroke-width="3"/><circle cx="860" cy="755" r="5" fill="#fff" stroke="#222" stroke-width="3"/>
+<polyline points="860,750 840,712" fill="none" stroke="#222" stroke-width="3"/>
+<polyline points="860,760 860,785" fill="none" stroke="#222" stroke-width="3"/>
+<polyline points="842,785 878,785" fill="none" stroke="#222" stroke-width="3"/>
+<polyline points="849,792 871,792" fill="none" stroke="#222" stroke-width="3"/>
+<polyline points="856,799 864,799" fill="none" stroke="#222" stroke-width="3"/>
+<text x="872" y="715" text-anchor="start" font-size="14" fill="#222">NO</text>
+<text x="872" y="760" text-anchor="start" font-size="14" fill="#222">COM</text>
+<text x="908" y="738" text-anchor="start" font-size="17" fill="#222" font-weight="bold">S1</text>
+<circle cx="1000" cy="670" r="6" fill="#1565c0"/>
+<polyline points="1000,670 1000,705" fill="none" stroke="#1565c0" stroke-width="3"/>
+<circle cx="1000" cy="709" r="5" fill="#fff" stroke="#222" stroke-width="3"/><circle cx="1000" cy="755" r="5" fill="#fff" stroke="#222" stroke-width="3"/>
+<polyline points="1000,750 980,712" fill="none" stroke="#222" stroke-width="3"/>
+<polyline points="1000,760 1000,785" fill="none" stroke="#222" stroke-width="3"/>
+<polyline points="982,785 1018,785" fill="none" stroke="#222" stroke-width="3"/>
+<polyline points="989,792 1011,792" fill="none" stroke="#222" stroke-width="3"/>
+<polyline points="996,799 1004,799" fill="none" stroke="#222" stroke-width="3"/>
+<text x="1012" y="715" text-anchor="start" font-size="14" fill="#222">NO</text>
+<text x="1012" y="760" text-anchor="start" font-size="14" fill="#222">COM</text>
+<text x="1048" y="738" text-anchor="start" font-size="17" fill="#222" font-weight="bold">S2</text>
+<polyline points="1140,670 1140,705" fill="none" stroke="#1565c0" stroke-width="3"/>
+<circle cx="1140" cy="709" r="5" fill="#fff" stroke="#222" stroke-width="3"/><circle cx="1140" cy="755" r="5" fill="#fff" stroke="#222" stroke-width="3"/>
+<polyline points="1140,750 1120,712" fill="none" stroke="#222" stroke-width="3"/>
+<polyline points="1140,760 1140,785" fill="none" stroke="#222" stroke-width="3"/>
+<polyline points="1122,785 1158,785" fill="none" stroke="#222" stroke-width="3"/>
+<polyline points="1129,792 1151,792" fill="none" stroke="#222" stroke-width="3"/>
+<polyline points="1136,799 1144,799" fill="none" stroke="#222" stroke-width="3"/>
+<text x="1152" y="715" text-anchor="start" font-size="14" fill="#222">NO</text>
+<text x="1152" y="760" text-anchor="start" font-size="14" fill="#222">COM</text>
+<text x="1188" y="738" text-anchor="start" font-size="17" fill="#222" font-weight="bold">S3</text>
+<text x="1300" y="726" text-anchor="middle" font-size="17" fill="#222" font-weight="bold">Microrupteurs</text>
+<text x="1300" y="748" text-anchor="middle" font-size="14" fill="#222">KW11, en parallèle</text>
+<text x="1300" y="768" text-anchor="middle" font-size="14" fill="#222">(NC non branché)</text>
+<text x="80" y="860" text-anchor="start" font-size="16" fill="#222">Tous les symboles de masse sont reliés ensemble (GND de l’ESP32).</text>
+<text x="80" y="884" text-anchor="start" font-size="16" fill="#222">Un point indique que des fils se rejoignent.</text>
+<text x="80" y="908" text-anchor="start" font-size="16" fill="#222">La position des broches de l’ESP32 est simplifiée : fie-toi aux noms imprimés sur la carte.</text>
+<polyline points="80,600 130,600" fill="none" stroke="#c62828" stroke-width="3"/>
+<text x="142" y="606" text-anchor="start" font-size="15" fill="#222">Alimentation +</text>
+<polyline points="80,628 130,628" fill="none" stroke="#222" stroke-width="3"/>
+<text x="142" y="634" text-anchor="start" font-size="15" fill="#222">Masse</text>
+<polyline points="80,656 130,656" fill="none" stroke="#1565c0" stroke-width="3"/>
+<text x="142" y="662" text-anchor="start" font-size="15" fill="#222">Données / bouton</text>
+<text x="80" y="70" text-anchor="start" font-size="26" fill="#222" font-weight="bold">Bouton Grizzl-E : schéma électrique</text>
+<text x="80" y="98" text-anchor="start" font-size="17" fill="#222">Alimentation par USB-C</text>
+</svg>

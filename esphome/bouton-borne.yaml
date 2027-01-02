@@ -1,15 +1,13 @@
 # Bouton géant pour la borne Grizzl-E (ESP32-C3 Super Mini + anneau WS2812)
-# Version sur piles : sommeil profond + MQTT.
+# Version alimentée par USB-C : toujours connectée, par MQTT.
 #
 # Bouton d'urgence : quand la borne n'est pas en recharge (Planifié ou Arrêt),
 # un appui lance une recharge immédiate (comme « Recharge » dans
 # l'application). Il n'arrête jamais une recharge.
 #
-# L'ESP32 dort. Un appui le réveille : il se connecte (Wi-Fi, WireGuard, MQTT),
-# demande l'état de la borne à Home Assistant, l'affiche sur l'anneau et lance
-# la recharge si elle n'est pas déjà en cours. Après 30 s sans changement
-# d'état, il se rendort. Toutes les 12 h, il se réveille sans allumer l'anneau
-# pour envoyer la tension des piles.
+# Au repos, l'anneau est éteint, mais l'ESP32 reste connecté (Wi-Fi, MQTT). Un appui demande l'état de la borne à Home Assistant, l'affiche sur
+# l'anneau et lance la recharge si elle n'est pas déjà en cours. Après 30 s sans
+# changement d'état, l'anneau s'éteint.
 #
 # Avant le premier flash :
 #   1. Remplir secrets.yaml (voir secrets.example.yaml).
@@ -24,62 +22,26 @@ substitutions:
   sujet: bouton-borne
 
   # Broches du Super Mini (éviter GPIO2, 8 et 9 : broches de démarrage)
-  broche_bouton: GPIO3 # doit être entre GPIO0 et GPIO5 pour réveiller l'ESP32
+  broche_bouton: GPIO3
   broche_anneau: GPIO4 # données de l'anneau
-  broche_alim_anneau: GPIO1 # transistor qui alimente l'anneau
-  broche_piles: GPIO0 # diviseur de tension des piles
   nombre_del: "24"
 
   # Luminosité maximale de l'anneau (0 à 1)
   luminosite_max: "0.6"
 
-  # Diviseur de tension : (1 MΩ + 470 kΩ) / 470 kΩ
-  rapport_diviseur: "3.128"
-
-  # Durée d'éveil sans changement d'état avant le retour au sommeil
+  # Durée d'affichage sans changement d'état avant d'éteindre l'anneau
   duree_eveil: 30s
-  # Délai pour se connecter et recevoir l'état ; au-delà : orange
-  delai_connexion: 45s
-  # Limite absolue d'éveil, pour protéger les piles
-  duree_max_eveil: 3min
-  # Réveil périodique pour envoyer la tension des piles
-  intervalle_battement: 12h
-
-  # Adresse du bouton dans le tunnel WireGuard
-  adresse_wg: 10.6.0.20
+  # Délai pour recevoir l'état après un appui ; au-delà : orange
+  delai_reponse: 15s
 
 esphome:
   name: ${name}
   friendly_name: ${friendly_name}
+  includes:
+    - <esp_system.h> # esp_reset_reason()
   on_boot:
     then:
-      - script.execute: limite
-      - lambda: |-
-          using namespace deep_sleep;
-          const WakeupCause cause = get_wakeup_cause();
-          if (cause == WAKEUP_CAUSE_GPIO && id(ignorer_relache)) {
-            // Réveil causé par le relâchement d'un bouton resté enfoncé
-            // au moment du sommeil : on se rendort sans rien faire.
-            id(ignorer_relache) = false;
-            id(rendormir_tout_de_suite) = true;
-          } else if (cause == WAKEUP_CAUSE_GPIO) {
-            id(reveil_par_bouton) = true;
-          } else {
-            id(mise_sous_tension) = (cause == WAKEUP_CAUSE_NONE);
-          }
-      - if:
-          condition:
-            lambda: return id(rendormir_tout_de_suite);
-          then:
-            - deep_sleep.enter: sommeil
-      - if:
-          condition:
-            lambda: return id(reveil_par_bouton);
-          then:
-            - script.execute: attente_connexion
-            - script.execute: reveil
-          else:
-            - script.execute: battement
+      - script.execute: demarrage
 
 esp32:
   board: esp32-c3-devkitm-1
@@ -94,41 +56,28 @@ ota:
     password: !secret ota_password
 
 wifi:
-  ssid: !secret wifi_ssid
-  password: !secret wifi_password
-  fast_connect: true # un seul réseau : pas de balayage, connexion plus rapide
+  # Le bouton se connecte à celui des deux réseaux qui est à portée
+  networks:
+    - ssid: !secret wifi_ssid
+      password: !secret wifi_password
+      priority: 10 # préféré si les deux sont à portée
+    - ssid: !secret wifi_test_ssid
+      password: !secret wifi_test_password
+  power_save_mode: none # alimenté par USB : connexion plus réactive
   output_power: 8.5dB # aide avec l'antenne faible du Super Mini
-  # ESPHome joint le bouton par le tunnel (pas de mDNS entre les réseaux)
-  use_address: ${adresse_wg}
+  # Utilisée seulement par ESPHome pour les mises à jour par Wi-Fi (voir README)
+  use_address: !secret adresse_bouton
   ap:
     ssid: "Bouton-borne config"
     password: !secret ap_password
 
 captive_portal:
 
-# WireGuard a besoin de l'heure exacte (gardée pendant le sommeil profond)
-time:
-  - platform: sntp
-    id: heure
-
-# Tunnel vers le réseau de Home Assistant (maison de ta mère -> ta maison)
-wireguard:
-  address: ${adresse_wg}
-  netmask: 255.255.255.0
-  private_key: !secret wg_private_key
-  peer_endpoint: !secret wg_endpoint
-  peer_port: 51820
-  peer_public_key: !secret wg_peer_public_key
-  peer_preshared_key: !secret wg_preshared_key
-  peer_allowed_ips:
-    - 10.6.0.0/24
-  peer_persistent_keepalive: 25s
-
 # --- MQTT ---------------------------------------------------------------------
 # ${sujet}/demande      bouton -> HA : « envoie-moi l'état »
 # ${sujet}/etat         HA -> bouton : état de la borne en JSON (non retenu)
 # ${sujet}/commande     bouton -> HA : « recharger » (jamais retenu)
-# ${sujet}/maintenance  HA -> bouton : ON/OFF retenu, empêche le sommeil (OTA)
+# ${sujet}/status       bouton -> courtier : online/offline (disponibilité)
 
 mqtt:
   id: client_mqtt
@@ -139,40 +88,29 @@ mqtt:
   topic_prefix: ${sujet}
   discovery: true
   discovery_retain: true
-  # Pas de disponibilité : l'appareil dort presque tout le temps, ses
-  # capteurs gardent leur dernière valeur (voir expire_after plus bas).
-  birth_message:
-  will_message:
-  shutdown_message:
+  # Logs lisibles par le réseau (ESPHome, ou sujet ${sujet}/debug)
   log_topic:
+    topic: ${sujet}/debug
+    level: INFO
+    retain: false
   on_connect:
     - component.update: signal_wifi
-    - component.update: tension_piles
-    - if:
-        condition:
-          lambda: return id(reveil_par_bouton);
-        then:
-          - delay: 300ms # laisser les abonnements s'établir
-          - mqtt.publish:
-              topic: ${sujet}/demande
-              payload: etat
-              retain: false
+    - delay: 300ms # laisser les abonnements s'établir
+    # Un contact déjà fermé au démarrage ne déclenche pas « Appuyé »
+    - lambda: |-
+        ESP_LOGI("bouton", "Contact %s", id(bouton).state ? "FERMÉ (enfoncé ou mal câblé)" : "ouvert (au repos)");
+    - mqtt.publish:
+        topic: ${sujet}/demande
+        payload: etat
+        retain: false
     - script.execute: maj_anneau
   on_disconnect:
+    # L'état connu n'est plus sûr : il sera redemandé à la reconnexion.
+    # Orange tout de suite, sauf si un appui attend encore sa réponse.
+    - lambda: |-
+        id(etat_recu) = false;
+        id(delai_depasse) = !id(appui_a_traiter);
     - script.execute: maj_anneau
-  on_message:
-    - topic: ${sujet}/maintenance
-      then:
-        - lambda: id(maintenance) = (x == "ON");
-        - if:
-            condition:
-              lambda: return id(maintenance);
-            then:
-              - deep_sleep.prevent: sommeil
-            else:
-              - deep_sleep.allow: sommeil
-              - script.execute: minuterie
-        - script.execute: maj_anneau
   on_json_message:
     - topic: ${sujet}/etat
       then:
@@ -190,39 +128,13 @@ mqtt:
             id(en_recharge) = r;
             id(probleme) = p;
             id(etat_recu) = true;
+            id(delai_depasse) = false;
+            ESP_LOGI("borne", "État reçu : mode=%s statut=%s véhicule=%s en_recharge=%s problème=%s",
+                     m.c_str(), s.c_str(), v ? "oui" : "non", r ? "oui" : "non", p ? "oui" : "non");
+        - script.stop: attente_reponse
         - script.execute: changement
 
-deep_sleep:
-  id: sommeil
-  sleep_duration: ${intervalle_battement}
-  wakeup_pin:
-    number: ${broche_bouton}
-    inverted: true
-    allow_other_uses: true
-    mode:
-      input: true
-      pullup: true
-  # Si le bouton est encore enfoncé au moment de dormir (bloqué, mouillé),
-  # l'ESP32 se réveille à son relâchement au lieu de boucler.
-  wakeup_pin_mode: INVERT_WAKEUP
-
 globals:
-  # Pourquoi l'ESP32 s'est réveillé
-  - id: reveil_par_bouton
-    type: bool
-    initial_value: "false"
-  - id: mise_sous_tension
-    type: bool
-    initial_value: "false"
-  - id: rendormir_tout_de_suite
-    type: bool
-    initial_value: "false"
-  # Gardé en mémoire flash : le prochain réveil sera un relâchement à ignorer
-  - id: ignorer_relache
-    type: bool
-    restore_value: true
-    initial_value: "false"
-
   - id: eveille # l'anneau affiche l'état
     type: bool
     initial_value: "false"
@@ -233,9 +145,6 @@ globals:
     type: bool
     initial_value: "false"
   - id: delai_depasse # pas d'état reçu à temps
-    type: bool
-    initial_value: "false"
-  - id: maintenance
     type: bool
     initial_value: "false"
 
@@ -270,7 +179,6 @@ binary_sensor:
     pin:
       number: ${broche_bouton}
       inverted: true
-      allow_other_uses: true
       mode:
         input: true
         pullup: true
@@ -278,42 +186,21 @@ binary_sensor:
       - delayed_on: 20ms
       - delayed_off: 20ms
     on_press:
+      - logger.log: { tag: bouton, level: INFO, format: "Appuyé" }
       - script.execute: reveil
+    on_release:
+      - logger.log: { tag: bouton, level: INFO, format: "Relâché" }
 
-# --- Piles et diagnostic --------------------------------------------------------
+# --- Diagnostic ---------------------------------------------------------------
 
 sensor:
-  - platform: adc
-    id: tension_piles
-    name: Tension des piles
-    pin: ${broche_piles}
-    attenuation: 12db
-    update_interval: never
-    device_class: voltage
-    state_class: measurement
-    unit_of_measurement: V
-    accuracy_decimals: 2
-    entity_category: diagnostic
-    filters:
-      - multiply: ${rapport_diviseur}
-    # Devient « indisponible » si deux battements de suite manquent
-    expire_after: 25h
   - platform: wifi_signal
     id: signal_wifi
     name: Signal Wi-Fi
-    update_interval: never
+    update_interval: 60s
     entity_category: diagnostic
-    expire_after: 25h
 
 # --- Anneau de DEL --------------------------------------------------------------
-
-# Transistor qui coupe l'anneau : éteintes, les 24 DEL consomment encore
-# environ 15 mA, assez pour vider les piles en quelques jours.
-power_supply:
-  - id: alim_anneau
-    pin: ${broche_alim_anneau}
-    enable_time: 20ms
-    keep_on_time: 1s
 
 light:
   - platform: esp32_rmt_led_strip
@@ -323,7 +210,6 @@ light:
     num_leds: ${nombre_del}
     chipset: WS2812
     channel_colors: GRB
-    power_supply: alim_anneau
     default_transition_length: 300ms
     restore_mode: ALWAYS_OFF
     effects:
@@ -359,19 +245,27 @@ light:
               duration: 800ms
 
 script:
-  # Appui (ou réveil par le bouton) : afficher l'état et, une fois l'état
-  # connu, lancer la recharge si nécessaire
+  # Appui : demander un état frais, l'afficher et, une fois reçu, lancer la
+  # recharge si nécessaire. Sans connexion, la demande part à la reconnexion.
   - id: reveil
     mode: restart
     then:
-      - globals.set:
-          id: eveille
-          value: "true"
-      - globals.set:
-          id: appui_a_traiter
-          value: "true"
-      - script.execute: minuterie
-      - script.execute: evaluer
+      - lambda: |-
+          id(eveille) = true;
+          id(appui_a_traiter) = true;
+          id(etat_recu) = false;
+          id(delai_depasse) = false;
+      - script.stop: minuterie # relancée à la réception de l'état
+      - script.execute: attente_reponse
+      - script.execute: maj_anneau
+      - if:
+          condition:
+            mqtt.connected:
+          then:
+            - mqtt.publish:
+                topic: ${sujet}/demande
+                payload: etat
+                retain: false
 
   # Lance la recharge si un appui attend et que l'état le permet
   - id: evaluer
@@ -404,6 +298,7 @@ script:
       - globals.set:
           id: en_attente
           value: "true"
+      - logger.log: { tag: borne, level: INFO, format: "Recharge demandée à Home Assistant" }
       - mqtt.publish:
           topic: ${sujet}/commande
           payload: recharger
@@ -429,6 +324,7 @@ script:
               return id(en_recharge) || s == "suspended_ev"
                   || s == "suspended_evse" || s == "finishing";
           then:
+            - script.stop: demarrer_recharge # un nouvel appui pourra la redemander
             - globals.set:
                 id: en_attente
                 value: "false"
@@ -439,23 +335,23 @@ script:
             - script.execute: minuterie
       - script.execute: evaluer
 
-  # Après un réveil par le bouton : orange si l'état n'arrive pas à temps
-  - id: attente_connexion
+  # Orange si l'état n'arrive pas à temps ; l'appui est alors abandonné, pour
+  # ne pas lancer une recharge longtemps après
+  - id: attente_reponse
+    mode: restart
     then:
-      - delay: ${delai_connexion}
-      - if:
-          condition:
-            lambda: return !id(etat_recu);
-          then:
-            - globals.set:
-                id: delai_depasse
-                value: "true"
-            - globals.set:
-                id: appui_a_traiter
-                value: "false"
-            - script.execute: maj_anneau
+      - delay: ${delai_reponse}
+      - logger.log: { tag: borne, level: WARN, format: "Pas de réponse de Home Assistant : appui abandonné" }
+      - globals.set:
+          id: delai_depasse
+          value: "true"
+      - globals.set:
+          id: appui_a_traiter
+          value: "false"
+      - script.execute: minuterie
+      - script.execute: maj_anneau
 
-  # Retour au sommeil après ${duree_eveil} sans changement
+  # Éteint l'anneau après ${duree_eveil} sans changement
   - id: minuterie
     mode: restart
     then:
@@ -464,71 +360,51 @@ script:
           id: eveille
           value: "false"
       - script.execute: maj_anneau
-      - script.execute: dormir
 
-  # Réveil périodique (ou mise sous tension) : envoyer la tension, puis dormir
-  - id: battement
-    then:
-      - wait_until:
-          condition:
-            mqtt.connected:
-          timeout: 60s
-      # Mise sous tension (piles neuves) : vert 2 s si tout est connecté,
-      # orange sinon. Le réveil périodique, lui, n'allume pas l'anneau.
-      - if:
-          condition:
-            lambda: return id(mise_sous_tension);
-          then:
-            - light.turn_on:
-                id: anneau
-                red: !lambda "return id(client_mqtt).is_connected() ? 0.0 : 1.0;"
-                green: !lambda "return id(client_mqtt).is_connected() ? 1.0 : 0.45;"
-                blue: 0.0
-                brightness: !lambda "return ${luminosite_max};"
-                effect: None
-            - delay: 2s
-            - light.turn_off: anneau
-      # Laisser le temps à la tension et au mode maintenance (retenu) d'arriver
-      - delay: 3s
-      - script.execute: dormir
-
-  # Retour au sommeil profond (sauf en maintenance)
-  - id: dormir
-    mode: single
+  # Au branchement de l'USB : vert 2 s si tout est connecté, orange sinon.
+  # Pas après un redémarrage automatique (perte de réseau, mise à jour).
+  - id: demarrage
     then:
       - if:
           condition:
-            lambda: return !id(maintenance);
+            lambda: return esp_reset_reason() == ESP_RST_POWERON;
           then:
-            - light.turn_off:
-                id: anneau
-                transition_length: 0s
-            - delay: 1500ms # coupe l'alimentation de l'anneau (keep_on_time)
-            - lambda: |-
-                // Bouton encore enfoncé : on se réveillera à son relâchement
-                id(ignorer_relache) = id(bouton).state;
-            - deep_sleep.enter: sommeil
-
-  # Filet de sécurité : jamais plus de ${duree_max_eveil} éveillé
-  - id: limite
-    then:
-      - delay: ${duree_max_eveil}
-      - script.execute: dormir
+            - wait_until:
+                condition:
+                  mqtt.connected:
+                timeout: 60s
+            - if:
+                condition:
+                  lambda: return !id(eveille);
+                then:
+                  - lambda: |-
+                      ESP_LOGI("anneau", "%s pendant 2 s (branchement)",
+                               id(client_mqtt).is_connected() ? "Vert : connecté" : "Orange : pas de connexion");
+                  - light.turn_on:
+                      id: anneau
+                      red: !lambda "return id(client_mqtt).is_connected() ? 0.0 : 1.0;"
+                      green: !lambda "return id(client_mqtt).is_connected() ? 1.0 : 0.45;"
+                      blue: 0.0
+                      brightness: !lambda "return ${luminosite_max};"
+                      effect: None
+                  - delay: 2s
+                  - script.execute: maj_anneau
 
   # Couleur et effet selon l'état
   - id: maj_anneau
     mode: restart
     then:
       - lambda: |-
-          if (id(maintenance)) {
-            auto call = id(anneau).turn_on();
-            call.set_rgb(0.0, 0.3, 1.0);                  // bleu faible : maintenance
-            call.set_brightness(0.15f);
-            call.set_effect("None");
-            call.perform();
-            return;
-          }
+          // Écrit la couleur dans la console, seulement quand elle change
+          auto journal = [](const char *texte) {
+            static std::string dernier;
+            if (dernier != texte) {
+              dernier = texte;
+              ESP_LOGI("anneau", "%s", texte);
+            }
+          };
           if (!id(eveille)) {
+            journal("Éteint");
             auto off = id(anneau).turn_off();
             off.set_transition_length(500);
             off.perform();
@@ -540,7 +416,8 @@ script:
           auto call = id(anneau).turn_on();
           call.set_transition_length(300);
 
-          auto couleur = [&](float r, float g, float b, const char *effet) {
+          auto couleur = [&](float r, float g, float b, const char *effet, const char *texte) {
+            journal(texte);
             call.set_rgb(r, g, b);
             call.set_brightness(max);
             call.set_effect(effet);
@@ -548,28 +425,33 @@ script:
 
           if (!id(etat_recu)) {
             if (id(delai_depasse))
-              couleur(1.0, 0.45, 0.0, "Problème");      // orange lent : injoignable
+              couleur(1.0, 0.45, 0.0, "Problème",
+                    "Orange lent : Home Assistant ne répond pas");
             else
-              couleur(0.0, 1.0, 0.0, "Connexion");      // vert qui tourne : connexion
+              couleur(0.0, 1.0, 0.0, "Connexion",
+                    "Vert qui tourne : attente de l'état");
             call.perform();
             return;
           }
 
-          const bool probleme = !id(client_mqtt).is_connected() || id(probleme)
+          const bool en_probleme = !id(client_mqtt).is_connected() || id(probleme)
               || s == "faulted" || s == "unavailable" || s == "unknown" || s.empty()
               || m == "unavailable" || m == "unknown" || m.empty();
 
-          if (probleme) {
-            couleur(1.0, 0.45, 0.0, "Problème");        // orange lent : problème
+          if (en_probleme) {
+            couleur(1.0, 0.45, 0.0, "Problème",
+                    "Orange lent : problème de borne ou de connexion");
           } else if (id(en_recharge) || s == "charging") {
-            couleur(0.0, 1.0, 0.0, "Respiration");      // vert qui respire : en recharge
+            couleur(0.0, 1.0, 0.0, "Respiration",
+                    "Vert qui respire : en recharge");
           } else if (id(en_attente)) {
-            couleur(0.0, 1.0, 0.0, "Démarrage");        // vert rapide : recharge demandée
+            couleur(0.0, 1.0, 0.0, "Démarrage",
+                    "Vert rapide : recharge demandée");
           } else if (m == "active") {
-            couleur(0.0, 1.0, 0.0, "None");             // vert fixe : recharge acceptée,
-                                                        // le véhicule ne tire pas de courant
+            couleur(0.0, 1.0, 0.0, "None",
+                    "Vert fixe : recharge acceptée, le véhicule ne tire pas de courant");
           } else {
-            couleur(1.0, 0.45, 0.0, "Problème");        // Planifié ou Arrêt pendant l'éveil :
-                                                        // la demande n'a pas abouti
+            couleur(1.0, 0.45, 0.0, "Problème",
+                    "Orange lent : la recharge n'a pas démarré");
           }
           call.perform();
