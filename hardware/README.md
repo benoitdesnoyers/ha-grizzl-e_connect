@@ -1,5 +1,7 @@
 # Bouton géant pour la borne Grizzl-E
 
+> Ceci est la **V1**. La V2, plus petite et sans fil, est dans [`v2/`](v2/README.md#reprendre-ici).
+
 Bouton de Ø186 mm × 60 mm d'épaisseur (partie qu'on appuie : Ø140 mm),
 imprimé en 3D, prévu pour l'extérieur à l'abri (sous un avant-toit). Toutes
 les pièces entrent sur un plateau de 220 × 220 mm (Creality K1 SE). Une membrane

@@ -343,7 +343,7 @@ module fiche() {
     translate([0, esp_y0 - usb_depasse - fiche_long, z_usb]) rotate([90, 0, 0]) cylinder(d = 4, h = 25);
 }
 module pions() for (a = angles_ressorts) rotate(a) translate([r_ressorts, 0, 0]) pion();
-// Plaque perforée et composants : C1 Ø10 x 20, FQP27P06 couché, résistances au centre
+// Plaque perforée et composants : C1 Ø10 x 20, MOSFET canal P couché, résistances au centre
 module plaque() translate([0, 0, ep_fond + plaque_pied]) {
     translate([-plaque_x / 2, plaque_y0, 0]) cube([plaque_x, plaque_y, plaque_ep]);
     translate([0, 0, plaque_ep]) {
