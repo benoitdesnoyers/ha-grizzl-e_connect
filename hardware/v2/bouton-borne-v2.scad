@@ -5,9 +5,11 @@
 // qui est dessous (pattes des microrupteurs, support de l'ESP32, logements des
 // ressorts) pousse vers le haut à l'impression : ni équerres, ni supports.
 //
-// z = 0 : dos du boîtier (mur). -Y : bas du bouton (câble USB-C).
+// La braquette se visse au mur ; le bouton s'y pose, descend et clique.
+//
+// z = 0 : dos du boîtier (contre la braquette). -Y : bas du bouton (câble USB-C).
 
-piece = "assemblage"; // boitier, plateau, bride, pion, membrane, capuchon, collerette, assemblage
+piece = "assemblage"; // boitier, plateau, bride, pion, membrane, capuchon, collerette, braquette, assemblage
 
 /* [Matériel, mesuré] */
 pile_l = 62; pile_p = 37; pile_h = 16;      // boîte à piles
@@ -22,7 +24,7 @@ usb_h = 3.2; usb_l = 9; usb_depasse = 1.5;  // prise USB-C
 fiche_l = 12; fiche_h = 7; fiche_long = 26; // fiche du câble : À MESURER
 
 /* [Hauteurs] */
-ep_fond = 3;
+ep_fond = 5.6;                     // contient les glissières de la braquette
 jeu_piles = 2;                     // au-dessus de la boîte à piles
 ep_plateau = 3;
 h_anneau_feuille = 5;              // entre les DEL et la membrane
@@ -42,7 +44,7 @@ pli_h = 2.4; pli_l = 5; pli_ep = 1.1;
 /* [Fixations : mêmes vis que la V1] */
 n_vis = 6; d_insert = 4; prof_insert = 6; d_passage = 3.4;
 r_poteaux = 56; angles_poteaux = [62, 178, 302]; // inégaux : un seul sens possible
-entraxe_mur = 100;                 // mêmes trous au mur que la V1
+entraxe_mur = 100;                 // vis de la braquette : mêmes trous au mur que la V1
 
 /* [Divers] */
 angles_micro = [90, 210, 330];
@@ -58,6 +60,15 @@ h_esp = 5.6;                       // entre le plateau et la carte
 // Clips : 1,5 x épaisseur x crochet / longueur² = environ 2 % de flexion (PETG)
 bras_ep = 1.2; crochet = 0.6;
 
+/* [Braquette murale] */
+ep_braq = 3.5;
+tenons = [[-34, 22], [34, 22], [-34, -22], [34, -22]];
+tenon_l = 12; tenon_large = 14; tenon_h = 3; // queue d'aronde à 45°
+course = 14;                       // descente du bouton pour l'accrocher
+jeu_tenon = 0.35;
+loquet_x = 20; loquet_y = -48; loquet_ep = 3.5; ergot_d = 4; ergot_h = 2.5;
+loquet_base = -5; loquet_levee = 2.9; // déplacement de la lame au déclic
+
 $fn = 96;
 
 z_plateau = ep_fond + pile_h + jeu_piles;        // dessous du plateau
@@ -67,7 +78,7 @@ z_trou = z_feuille - micro_trou_dessus;          // vis des microrupteurs
 z_usb = z_plateau - h_esp - esp_ep - usb_h / 2;  // axe de la prise
 x_face = r_micro - micro_e / 2;                  // face du microrupteur
 z_creux_ressort = z_feuille - pion_ep - h_ressort;
-echo(diametre = 2 * r_ext, epaisseur = z_feuille + ep_feuille + h_bouton,
+echo(diametre = 2 * r_ext, depuis_le_mur = ep_braq + z_feuille + ep_feuille + h_bouton,
      del_capuchon = h_anneau_feuille + ep_feuille + h_bouton - ep_dessus);
 
 module boitier() {
@@ -98,15 +109,66 @@ module boitier() {
             cylinder(d = 3.4, h = z_plateau);
             translate([0, 0, z_plateau - prof_insert - ep_fond - 1]) cylinder(d = d_insert, h = prof_insert + 1);
         }
-        for (y = [-1, 1] * entraxe_mur / 2) translate([0, y, -0.1]) {
-            cylinder(d = 4.5, h = ep_fond + 1);
-            translate([0, 0, ep_fond - 2.2]) cylinder(d1 = 4.5, d2 = 9, h = 2.3);
-        }
+        glissieres();
         // Passage de la fiche USB-C, en face de la prise
         translate([0, -r_ext - 1, z_usb]) rotate([-90, 0, 0]) linear_extrude(14)
             offset(r = 3) square([fiche_l + 1 - 6 + 2, fiche_h + 2 - 6 + 1], center = true);
     }
 }
+
+// Queue d'aronde : étroite côté mur, large côté bouton
+module queue(l, large, h) rotate([90, 0, 0]) linear_extrude(l, center = true)
+    polygon([[-large / 2 + h, 0], [large / 2 - h, 0], [large / 2, h], [-large / 2, h]]);
+
+// Creux au dos du boîtier : entrée large en bas, glissière en haut
+module glissieres() {
+    j = jeu_tenon;
+    for (t = tenons) translate([t[0], t[1], 0]) {
+        l = tenon_l + course + 1;
+        translate([0, tenon_l / 2 + 0.2 - l / 2, -0.01]) {
+            queue(l, tenon_large + 2 * j, tenon_h + j);
+            // évasement du bas, contre l'élargissement de la première couche
+            translate([0, 0, -0.01]) cube([tenon_large - 2 * tenon_h + 2 * j + 0.4, l, 0.6], center = true);
+        }
+        translate([-tenon_large / 2 - 0.6, -course - tenon_l / 2 - 0.8, -0.01]) cube([tenon_large + 1.2, tenon_l + 1.4, tenon_h + j + 0.01]);
+    }
+    // Couloir de l'ergot, avec la dent qui le retient
+    translate([loquet_x, loquet_y, -0.01]) linear_extrude(ergot_h + 0.7) {
+        g = -ergot_d / 2 - 0.4; d = ergot_d / 2 + loquet_levee + 0.6; c = loquet_levee - ergot_d / 2;
+        polygon([[g, -course - 3], [d, -course - 3], [d, 2.5], [g, 2.5], [g, -2.4], [c, -2.4], [c, -5], [g, -10]]);
+    }
+}
+
+module loquet() {
+    l = loquet_base - loquet_y;
+    translate([loquet_x - loquet_ep / 2, loquet_y - 4, -ep_braq]) cube([loquet_ep, l + 5, ep_braq - 0.2]);
+    translate([loquet_x, loquet_y, -1]) { cylinder(d = ergot_d, h = 1 + ergot_h - 0.6, $fn = 32); translate([0, 0, 1 + ergot_h - 0.61]) cylinder(d1 = ergot_d, d2 = ergot_d - 1.2, h = 0.6, $fn = 32); }
+    // Languette qui dépasse sous le bouton : pousser à droite pour libérer
+    hull() {
+        translate([loquet_x - loquet_ep / 2, loquet_y - 5, -ep_braq]) cube([loquet_ep, 2, ep_braq - 0.2]);
+        translate([loquet_x - loquet_ep / 2, -76, -ep_braq]) cube([loquet_ep, 2, ep_braq - 0.2]);
+    }
+    translate([loquet_x - 5, -78, -ep_braq]) cube([10, 5, ep_braq - 0.2]);
+}
+
+module socle_braquette() {
+    difference() {
+        translate([0, 0, -ep_braq]) linear_extrude(ep_braq) offset(r = -3) offset(delta = 3) union() {
+            for (x = [-34, 34]) hull() for (y = [-26, 26]) translate([x, y]) circle(d = 18);
+            hull() for (x = [-34, 34]) translate([x, 24]) circle(d = 18);
+            hull() for (x = [-34, 34]) translate([x, 0]) circle(d = 18);
+            hull() for (y = [-1, 1]) translate([0, y * entraxe_mur / 2]) circle(d = 17);
+        }
+        // Débattement de la lame
+        translate([loquet_x - loquet_ep / 2 - 1.5, -80, -ep_braq - 1]) cube([loquet_ep + 1.5 + loquet_levee + 1.5, 80 + loquet_base, ep_braq + 2]);
+        // Vis murales #8 (4 mm), têtes noyées ; trou du bas allongé pour la mise à niveau
+        for (y = [-1, 1]) hull() for (x = [-1, 1] * (y > 0 ? 0 : 2.5)) translate([x, y * entraxe_mur / 2, -ep_braq - 0.1]) cylinder(d = 4.6, h = 9);
+        for (y = [-1, 1]) hull() for (x = [-1, 1] * (y > 0 ? 0 : 2.5)) translate([x, y * entraxe_mur / 2, -2.5]) cylinder(d1 = 4.6, d2 = 9.8, h = 2.6);
+        translate([0, 27, -0.7]) linear_extrude(1) text("HAUT", size = 8, halign = "center", valign = "center", font = "Liberation Sans:style=Bold");
+    }
+    for (t = tenons) translate([t[0], t[1], -0.01]) queue(tenon_l, tenon_large, tenon_h);
+}
+module braquette() { socle_braquette(); loquet(); }
 
 module plateau() { // repère du boîtier
     difference() {
@@ -246,6 +308,7 @@ module fiche() {
 module pions() for (a = angles_ressorts) rotate(a) translate([r_micro, 0, 0]) pion();
 
 module assemblage(e = 0) {
+    color("mediumpurple") translate([0, 0, -e * 1.2]) braquette();
     color("dimgray") boitier();
     color("seagreen") translate([0, 0, e * 0.5]) piles();
     translate([0, 0, e * 1.6]) {
@@ -269,5 +332,6 @@ else if (piece == "pion") rotate([180, 0, 0]) translate([0, 0, -z_feuille]) pion
 else if (piece == "membrane") membrane();
 else if (piece == "capuchon") rotate([180, 0, 0]) translate([0, 0, -h_bouton]) capuchon();
 else if (piece == "collerette") rotate([180, 0, 0]) translate([0, 0, -h_collerette]) collerette();
+else if (piece == "braquette") translate([0, 0, ep_braq]) braquette();
 else if (piece == "assemblage") assemblage();
 else if (piece == "eclate") assemblage(25);
