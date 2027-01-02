@@ -34,8 +34,7 @@ continu entre 5V et GND. Tout est revenu en les retirant, mais **la cause exacte
 trouvée**. L'anneau ou C1 est peut-être abîmé : essaie-les seuls (test B1) avant de
 les réutiliser.
 
-Tout est dans la branche Git `claude/hopeful-wozniak-fjrln0`, sauf si elle a été fusionnée dans
-`main` depuis.
+Tout est dans la branche `main` du dépôt.
 
 ### Outils
 
